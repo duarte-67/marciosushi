@@ -321,6 +321,23 @@ details.prod summary span{font-weight:500;color:var(--muted);font-size:13px}
 .pvt{display:inline-flex;background:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:14px}
 .pvt button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:14px;padding:9px 18px;border-radius:99px;cursor:pointer}
 .pvt button.on{background:var(--orange);color:#fff}
+.cxt{font-family:var(--serif);font-size:26px;margin:0 0 12px}.cxt small{font-family:inherit;font-size:13px;color:var(--muted);font-weight:500;margin-left:8px}
+.cxw .tb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:6px}.cxw .tb .pvt{margin-bottom:0}
+.cxw .cxdl{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.cxw input,.cxw select,.cxw textarea{padding:9px 10px;font-size:15px;background:var(--ink);color:var(--pearl);border:1px solid var(--line);border-radius:10px;font-family:inherit;color-scheme:dark;width:100%}
+.cxw .cxdl input{width:auto}
+.cxform{padding:0 16px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.cxform label{font-size:12.5px;color:var(--muted);display:grid;gap:4px}
+.cxs b.in,.cxrow .v.in,.cxh .in{color:#6fe0a0}.cxs b.out,.cxrow .v.out{color:#ff8a8a}
+.cxh{font-size:17px;margin:22px 0 4px;display:flex;justify-content:space-between;gap:10px}.cxh small{font-size:14px;color:var(--muted);font-weight:600}
+.cxrow{background:var(--ink);border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:10px 14px;display:grid;gap:3px}
+.cxrow .l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:15px}
+.cxrow .ht{color:var(--muted);font-variant-numeric:tabular-nums}.cxrow .hm{color:var(--muted);font-size:13px}
+.cxrow .v{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.cxrow .cxit{font-size:13px;color:var(--muted);line-height:1.35}
+.cxrow .btn{padding:6px 12px;font-size:13px}
+body.cx :is(#newBox,#prepSec,#queueSec,#prod,#viewSec,#kan,#doneSec,#histSec,#anaSec,#cbSec,#pickSec,#schSec,#prepView,#svTop,#keys){display:none!important}
+@media(max-width:560px){.modes button{padding:8px 11px;font-size:13px}}
 .runs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-bottom:16px}
 .run{background:var(--ink2);border:2px solid var(--orange);border-radius:20px;padding:14px 16px;display:grid;gap:9px}
 .run.ready{border-color:var(--late);background:#3a1517;animation:pulse 1s infinite}
@@ -551,6 +568,7 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
       <button data-m="recepcao" role="tab">Gerência</button>
       <button data-m="sushiman" role="tab">Sushiman</button>
       <button data-m="painel" role="tab">Painel</button>
+      <button data-m="caixa" role="tab">Caixa</button>
     </div>
     <div class="stat"><span><i class="dot" id="dot"></i><span id="sync">Modo local</span></span><span class="count" id="count"></span></div>
   </div>
@@ -631,6 +649,35 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
         <div id="anaOut"></div>
       </div>
     </details>
+  </section>
+
+  <section class="sec hide cxw" id="cxSec">
+    <h2 class="cxt">💰 Caixa <small>o que entrou e o que saiu</small></h2>
+    <div class="tb">
+      <div class="pvt" id="cxRange"><button data-cr="1">Hoje</button><button data-cr="ontem">Ontem</button><button data-cr="7">7 dias</button><button data-cr="mes">Este mês</button></div>
+      <label class="cxdl">Outro dia <input type="date" id="cxDay"></label>
+      <button class="btn ghost" id="cxCsv">Baixar planilha (CSV)</button>
+    </div>
+    <details class="cfg" id="cxForm"><summary>＋ Lançar compra ou entrada avulsa</summary>
+      <div class="cxform">
+        <label>Tipo<select id="cxTipo"><option value="compra">Saída (compra)</option><option value="entrada">Entrada avulsa</option></select></label>
+        <label>Data<input type="date" id="cxData"></label>
+        <label>Descrição<input id="cxDesc" maxlength="120" autocomplete="off" placeholder="Ex.: salmão 5 kg"></label>
+        <label>Fornecedor<input id="cxForn" maxlength="80" autocomplete="off" placeholder="Ex.: Peixaria Central"></label>
+        <label>Categoria<select id="cxCat"></select></label>
+        <label>Valor (R$)<input id="cxVal" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <label>Nota / observação<input id="cxNota" maxlength="80" autocomplete="off" placeholder="Nº da nota (opcional)"></label>
+        <button class="btn" id="cxAdd">Salvar lançamento</button>
+      </div>
+    </details>
+    <details class="cfg" id="cxImp"><summary>📋 Colar lista de compras (notas fiscais)</summary>
+      <div class="cxform">
+        <p class="hmsg" style="grid-column:1/-1;margin:0">Uma linha por item, separado por ponto e vírgula: <b>data;fornecedor;descrição;categoria;valor;nota</b></p>
+        <textarea id="cxImpTxt" rows="5" style="grid-column:1/-1" placeholder="27/11/2026;Peixaria Central;Salmão 5 kg;Peixes e frutos do mar;450,00;NF 1234"></textarea>
+        <button class="btn" id="cxImpGo">Importar compras</button>
+      </div>
+    </details>
+    <div id="cxOut"></div>
   </section>
 
   <section class="sec hide" id="histSec">
@@ -1259,7 +1306,8 @@ function render(){
   $("#clean").classList.toggle("hide",!rec);
   if(!confirmClean){$("#clean").textContent="Limpar prontos";$("#clean").classList.remove("danger")}
   const pain=mode==="painel", dsk=mode==="sushiman"&&desk.matches, sv=mode==="sushiman"&&sview==="preparo", kan=dsk&&!sv;
-  document.body.classList.toggle("k",(mode!=="recepcao")&&desk.matches);
+  document.body.classList.toggle("k",(mode==="sushiman"||mode==="painel")&&desk.matches);
+  { const cx=mode==="caixa"; document.body.classList.toggle("cx",cx); $("#cxSec").classList.toggle("hide",!cx); if(cx){ if(!CX.opened){ CX.opened=true; if(!$("#cxData").value) $("#cxData").value=dayKey(Date.now()); cxLoad() } else cxRender() } else CX.opened=false; }
   document.body.classList.toggle("ks",dsk);
   document.body.classList.toggle("sm",mode==="sushiman");
   if(dsk!==wasKs){wasKs=dsk;$("#prod").open=!dsk}
@@ -1705,6 +1753,153 @@ function histRender(){
     return `<div class="hday"><h4>${esc(dayLbl(os[0].createdAt||0))}<span>${os.length} ${os.length===1?"pedido":"pedidos"} · ${brl(dt)}</span></h4>`+os.map(o=>`<details class="hrow"><summary><span class="ht">${hhmm(o.createdAt||0)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.modo||"")}</span><span class="hv">${o.total?"R$ "+esc(o.total):"—"}</span><span class="hs ${o.status==="pronto"?"ok":""}">${o.status==="pronto"?"pronto":"em andamento"}</span></summary><div class="hd">${histItems(o)}<p class="hx">${o.endereco?"📍 "+esc(o.endereco)+" · ":""}${o.pagamento?"💳 "+esc(o.pagamento)+" · ":""}${o.horario?"🕒 "+esc(o.horario):""}${o.obs?"<br>📝 "+esc(o.obs):""}${o.mapa?`<br><a href="${esc(o.mapa)}" target="_blank" rel="noopener">Ver no mapa</a>`:""}</p>${H.local?"":`<button class="btn ghost hdel" data-hdel="${o.id}">🗑 Excluir do histórico</button>`}</div></details>`).join("")+"</div>";
   }).join("");
 }
+/* ---------- caixa: entradas (pedidos pagos) e saídas (compras) ---------- */
+const CX_CATS=["Peixes e frutos do mar","Arroz e secos","Hortifrúti","Embalagens","Bebidas","Gás e energia","Transporte e entrega","Outros"];
+const CX={hist:[],exp:[],loading:false,err:"",range:"1",day:"",opened:false,html:"",local:false};
+const CXKEY="ms-caixa";
+const cents=v=>Math.round((+v||0)*100);
+const cxMoney=c=>brl(c/100);
+const cxLocal=()=>{ try{ return JSON.parse(ls.get(CXKEY,"[]"))||[] }catch(e){ return [] } };
+const cxDb=()=>shared&&dbRef&&!srv;
+function cxSpan(){
+  const t0=dayStart(Date.now());
+  if(CX.range==="ontem") return [t0-864e5,t0];
+  if(CX.range==="7") return [t0-6*864e5,t0+864e5];
+  if(CX.range==="mes"){ const d=new Date(); return [+new Date(d.getFullYear(),d.getMonth(),1),t0+864e5] }
+  if(CX.range==="dia"&&CX.day){ const [y,m,d]=CX.day.split("-"); const a=+new Date(+y,+m-1,+d); return [a,a+864e5] }
+  return [t0,t0+864e5];
+}
+async function cxLoad(){
+  CX.loading=true; CX.err=""; cxRender();
+  const from=cxSpan()[0];
+  try{
+    if(cxDb()){
+      CX.local=false;
+      const [a,b,c]=await Promise.all([
+        dbRef.collection("historico").where("pago",">=",from).get(),
+        dbRef.collection("historico").where("createdAt",">=",from-32*864e5).get(),
+        dbRef.collection("settings").where("kind","==","caixa").get()]);
+      const m={}; [a,b].forEach(s=>s.docs.forEach(d=>{ m[d.id]={id:d.id,...d.data()} }));
+      CX.hist=Object.values(m); CX.exp=c.docs.map(d=>({id:d.id,...d.data()}));
+    }else{ CX.local=true; CX.hist=[]; CX.exp=cxLocal() }
+  }catch(e){ console.warn(e); CX.err=e&&e.code==="permission-denied"?"Sem permissão para ler o caixa. Entre com a conta da cozinha.":"Não foi possível carregar o caixa. Tente de novo." }
+  CX.loading=false; cxRender();
+}
+async function cxSave(doc){
+  if(cxDb()) await dbRef.collection("settings").doc(doc.id).set(doc);
+  else { const l=cxLocal(); l.push(doc); ls.set(CXKEY,JSON.stringify(l)) }
+}
+async function cxRemove(id){
+  if(cxDb()) await dbRef.collection("settings").doc(id).delete();
+  else ls.set(CXKEY,JSON.stringify(cxLocal().filter(x=>x.id!==id)));
+}
+const cxId=()=>"cx_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const cxVal=o=>cents(numBR(o.total));
+function cxItems(o){
+  return displayGroups(o).map(g=>g.combo?g.label+(g.fq>1?" ×"+g.fq:""):g.list.map(x=>x[0].q+"× "+fullName(x[0])).join(" · ")).join(" · ");
+}
+function cxData(){
+  const [from,to]=cxSpan(), m={}; CX.hist.forEach(o=>{m[o.id]=o}); orders.forEach(o=>{m[o.id]=o});
+  const all=Object.values(m), k0=dayKey(from), k1=dayKey(to-1);
+  const exp=CX.exp.filter(x=>x.data>=k0&&x.data<=k1);
+  return {
+    paid:all.filter(o=>o.pago&&o.pago>=from&&o.pago<to).sort((a,b)=>b.pago-a.pago),
+    open:all.filter(o=>!o.pago&&o.items&&o.items.length&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),
+    ins:exp.filter(x=>x.tipo==="entrada"), outs:exp.filter(x=>x.tipo!=="entrada")
+  };
+}
+function cxRender(){
+  const out=$("#cxOut"); if(!out) return;
+  document.querySelectorAll("#cxRange [data-cr]").forEach(b=>b.classList.toggle("on",b.dataset.cr===CX.range));
+  let h;
+  if(CX.loading) h='<p class="hmsg">Carregando…</p>';
+  else if(CX.err) h=`<p class="hmsg err">${esc(CX.err)}</p>`;
+  else{
+    const D=cxData();
+    const inO=D.paid.reduce((a,o)=>a+cxVal(o),0), inA=D.ins.reduce((a,x)=>a+x.vc,0), IN=inO+inA, OUT=D.outs.reduce((a,x)=>a+x.vc,0), OP=D.open.reduce((a,o)=>a+cxVal(o),0), SAL=IN-OUT;
+    const pay={}; D.paid.forEach(o=>{ const n=norm(o.pagamento||""), k=n.includes("pix")?"Pix":n.includes("cart")?"Cartão":n.includes("dinh")?"Dinheiro":"Outros"; pay[k]=(pay[k]||0)+cxVal(o) });
+    if(inA) pay["Avulsas"]=inA;
+    h=`<div class="hsum cxs"><div><b class="in">${cxMoney(IN)}</b><span>entradas · ${D.paid.length} ${D.paid.length===1?"pedido":"pedidos"}</span></div><div><b class="out">${cxMoney(OUT)}</b><span>saídas (compras)</span></div><div><b class="${SAL<0?"out":"in"}">${cxMoney(SAL)}</b><span>saldo do período</span></div>${OP?`<div><b>${cxMoney(OP)}</b><span>a receber · ${D.open.length}</span></div>`:""}</div>`;
+    if(Object.keys(pay).length) h+=`<p class="hmsg">Recebido por forma de pagamento: ${Object.keys(pay).map(k=>`<b>${esc(k)}</b> ${cxMoney(pay[k])}`).join(" · ")}</p>`;
+    // --- entradas
+    const E=[]; D.paid.forEach(o=>E.push({k:dayKey(o.pago),t:o.pago,v:cxVal(o),h:`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(o.pago)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.modo||"")} · ${esc(o.pagamento||"—")}</span><span class="v in">${cxMoney(cxVal(o))}</span></div><div class="cxit">${esc(cxItems(o))}</div>${o.modo==="Entrega"&&o.endereco?`<div class="cxit">📍 ${esc(o.endereco)}</div>`:""}${o.totalOriginal?`<div class="cxit" style="color:var(--warn)">Valor ajustado: era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""}</div>`:""}</div>`}));
+    D.ins.forEach(x=>E.push({k:x.data,t:x.criado||0,v:x.vc,h:`<div class="cxrow"><div class="l1"><span class="ht">avulsa</span><b>${esc(x.desc||"Entrada")}</b>${x.forn?`<span class="hm">${esc(x.forn)}</span>`:""}<span class="v in">${cxMoney(x.vc)}</span><button class="btn ghost cxdel" data-cx="del" data-id="${esc(x.id)}" aria-label="Excluir lançamento">🗑</button></div>${x.nota?`<div class="cxit">${esc(x.nota)}</div>`:""}</div>`}));
+    const grp=(L,ttl,cls)=>{ const days={}, ord=[]; L.sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:b.t-a.t).forEach(e=>{ if(!days[e.k]){days[e.k]=[];ord.push(e.k)} days[e.k].push(e) });
+      return `<h3 class="cxh">${ttl}</h3>`+ord.map(k=>{ const dd=days[k], t=dd.reduce((a,e)=>a+e.v,0), [y,m,d]=k.split("-"); return `<div class="hday"><h4>${esc(dayLbl(+new Date(+y,+m-1,+d,12)))}<span>${dd.length} · <b class="${cls}">${cxMoney(t)}</b></span></h4>${dd.map(e=>e.h).join("")}</div>` }).join("") };
+    h+=E.length?grp(E,"⬆ Entradas","in"):`<h3 class="cxh">⬆ Entradas</h3><p class="hmsg">Nenhum pagamento marcado neste período. Marque “💰 pago” nos pedidos.</p>`;
+    // --- a receber
+    if(D.open.length) h+=`<h3 class="cxh">⏳ Pedidos sem pagamento marcado <small>${cxMoney(OP)}</small></h3>`+D.open.map(o=>`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(o.dueAt||o.createdAt)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.pagamento||"—")}</span><span class="v">${cxMoney(cxVal(o))}</span><button class="btn sec cxpay" data-cx="pay" data-id="${esc(o.id)}">💰 Marcar pago</button></div><div class="cxit">${esc(cxItems(o))}</div></div>`).join("");
+    // --- saídas
+    const S=D.outs.map(x=>({k:x.data,t:x.criado||0,v:x.vc,h:`<div class="cxrow"><div class="l1"><b>${esc(x.desc||"Compra")}</b><span class="hm">${esc([x.forn,x.cat].filter(Boolean).join(" · "))}</span><span class="v out">${cxMoney(x.vc)}</span><button class="btn ghost cxdel" data-cx="del" data-id="${esc(x.id)}" aria-label="Excluir lançamento">🗑</button></div>${x.nota?`<div class="cxit">${esc(x.nota)}</div>`:""}</div>`}));
+    h+=S.length?grp(S,"⬇ Saídas (compras)","out"):`<h3 class="cxh">⬇ Saídas (compras)</h3><p class="hmsg">Nenhuma compra lançada neste período.</p>`;
+    if(D.outs.length){ const bc={}; D.outs.forEach(x=>{ const k=x.cat||"Outros"; bc[k]=(bc[k]||0)+x.vc }); h+=`<p class="hmsg">Compras por categoria: ${Object.keys(bc).sort((a,b)=>bc[b]-bc[a]).map(k=>`<b>${esc(k)}</b> ${cxMoney(bc[k])} (${OUT?Math.round(bc[k]/OUT*100):0}%)`).join(" · ")}</p>` }
+    if(CX.local) h+='<p class="hmsg">Sem conexão com o banco: os lançamentos ficam só neste aparelho e os pedidos mostrados são os desta tela.</p>';
+  }
+  if(h!==CX.html){ CX.html=h; out.innerHTML=h }
+}
+async function cxPay(id){
+  const o=orders.find(x=>x.id===id);
+  if(o){ patch(id,()=>({pago:Date.now()})); toast(`💰 Pedido #${o.n} marcado como pago`); cxRender(); return }
+  if(cxDb()){
+    const t=Date.now();
+    try{ await dbRef.collection("historico").doc(id).update({pago:t}); const r=CX.hist.find(x=>x.id===id); if(r) r.pago=t; toast("💰 Marcado como pago"); cxRender() }
+    catch(e){ console.warn(e); toast("Não foi possível marcar. Tente de novo.") }
+  }
+}
+function cxParseLine(l){
+  const p=l.split(/\t|;|\|/).map(s=>s.trim()); if(p.length<5) return null;
+  const dm=p[0].match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/); if(!dm) return null;
+  let y=dm[3]?+dm[3]:new Date().getFullYear(); if(y<100) y+=2000; if(y<2000||y>2100||+dm[2]<1||+dm[2]>12||+dm[1]<1||+dm[1]>31) return null;
+  const vc=cents(cbNum(p[4].replace(/R\$\s*/i,""))); if(!(vc>0)) return null;
+  const cn=norm(p[3]), cat=CX_CATS.find(c=>norm(c)===cn)||CX_CATS.find(c=>cn&&norm(c).includes(cn))||"Outros";
+  return {tipo:"compra",data:y+"-"+p2(dm[2])+"-"+p2(dm[1]),forn:p[1].slice(0,80),desc:p[2].slice(0,120),cat,vc,nota:(p[5]||"").slice(0,80)};
+}
+function cxInit(){
+  const sec=$("#cxSec"); if(!sec) return;
+  $("#cxCat").innerHTML=CX_CATS.map(c=>`<option>${esc(c)}</option>`).join(""); $("#cxCat").value="Outros";
+  $("#cxRange").addEventListener("click",e=>{ const b=e.target.closest("[data-cr]"); if(!b) return; CX.range=b.dataset.cr; $("#cxDay").value=""; cxLoad() });
+  $("#cxDay").addEventListener("change",e=>{ if(!e.target.value) return; CX.day=e.target.value; CX.range="dia"; cxLoad() });
+  $("#cxAdd").addEventListener("click",async()=>{
+    const tipo=$("#cxTipo").value, data=$("#cxData").value, desc=$("#cxDesc").value.trim(), vc=cents(cbNum($("#cxVal").value));
+    if(!data) return toast("Escolha a data.");
+    if(!desc) return toast("Escreva a descrição.");
+    if(!(vc>0)) return toast("Informe o valor, por exemplo 450,00.");
+    try{
+      await cxSave({kind:"caixa",id:cxId(),criado:Date.now(),tipo,data,desc:desc.slice(0,120),forn:$("#cxForn").value.trim().slice(0,80),cat:tipo==="entrada"?"":$("#cxCat").value,vc,nota:$("#cxNota").value.trim().slice(0,80)});
+      ["cxDesc","cxForn","cxVal","cxNota"].forEach(i=>{$("#"+i).value=""});
+      toast(tipo==="entrada"?"Entrada lançada":"Compra lançada"); cxLoad();
+    }catch(e){ console.warn(e); toast(e&&e.code==="permission-denied"?"Sem permissão para gravar no banco.":"Não foi possível salvar. Tente de novo.") }
+  });
+  $("#cxImpGo").addEventListener("click",async()=>{
+    const lines=$("#cxImpTxt").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,300), ok=[]; let bad=0;
+    lines.forEach(l=>{ const d=cxParseLine(l); if(d) ok.push(d); else bad++ });
+    if(!ok.length) return toast("Nenhuma linha válida. Use: data;fornecedor;descrição;categoria;valor");
+    try{
+      for(const d of ok) await cxSave({kind:"caixa",id:cxId(),criado:Date.now(),...d});
+      $("#cxImpTxt").value=""; toast(`${ok.length} ${ok.length===1?"compra importada":"compras importadas"}${bad?` · ${bad} linha(s) ignorada(s)`:""}`); cxLoad();
+    }catch(e){ console.warn(e); toast("Não foi possível importar. Tente de novo.") }
+  });
+  $("#cxOut").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-cx]"); if(!b) return;
+    if(b.dataset.cx==="pay") return cxPay(b.dataset.id);
+    if(b.dataset.cx==="del"){
+      const x=CX.exp.find(z=>z.id===b.dataset.id); if(!x) return;
+      const r=await askConfirm({title:"Excluir este lançamento?",text:`${x.desc||"Lançamento"} · ${cxMoney(x.vc)}. Não dá para desfazer.`,ok:"Excluir"}); if(!r) return;
+      try{ await cxRemove(x.id); toast("Lançamento excluído"); cxLoad() }catch(er){ console.warn(er); toast("Não foi possível excluir.") }
+    }
+  });
+  $("#cxCsv").addEventListener("click",()=>{
+    const D=cxData(), q=v=>{ v=String(v??""); if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+,\d{2}$/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"' }, fm=c=>(c/100).toFixed(2).replace(".",",");
+    const rows=[]; D.paid.forEach(o=>rows.push([new Date(o.pago).toLocaleDateString("pt-BR"),hhmm(o.pago),"Entrada","#"+o.n+" "+(o.cliente||""),cxItems(o),o.pagamento||"",fm(cxVal(o)),o.totalOriginal?"era R$ "+o.totalOriginal+(o.ajuste?" · "+o.ajuste:""):""]));
+    D.ins.forEach(x=>rows.push([x.data.split("-").reverse().join("/"),"","Entrada avulsa",x.desc,x.forn||"","",fm(x.vc),x.nota||""]));
+    D.outs.forEach(x=>rows.push([x.data.split("-").reverse().join("/"),"","Saída",x.desc,x.forn||"",x.cat||"","-"+fm(x.vc),x.nota||""]));
+    if(!rows.length) return toast("Nada para baixar neste período");
+    rows.sort((a,b)=>a[0].split("/").reverse().join("")<b[0].split("/").reverse().join("")?-1:1);
+    const csv=[["Data","Hora","Tipo","Descrição","Detalhe","Pagamento/Categoria","Valor (R$)","Observação"].map(q).join(";")].concat(rows.map(r=>r.map(q).join(";"))).join("\r\n");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"})); a.download="caixa-marcio-sushi-"+dayKey(Date.now())+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  });
+}
+cxInit();
 /* ---------- combos: preço e desconto (banco: catalogo/combos; a página de pedidos lê esse documento) ---------- */
 const CB_BASE={"Combo 1":142,"Combo 2":183,"Combo 3":222,"Combo 4":230,"Combo 5":296};
 const CB={pub:null,work:null,err:"",loaded:false};
