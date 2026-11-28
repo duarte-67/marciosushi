@@ -306,6 +306,11 @@ details.prod summary span{font-weight:500;color:var(--muted);font-size:13px}
 .bar{height:8px;border-radius:99px;background:rgba(244,244,244,.1);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--orange);border-radius:99px;transition:width .3s}
 .vl{font-size:13.5px;color:#cfcdca}
+.vact{display:flex;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.vact .btn{flex:1;padding:10px 12px;font-size:14px}
+.mbox .medit{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:0 0 14px}
+.mbox .medit label{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mbox .medit input{width:100%;margin-top:5px;padding:12px;font-size:16px;font-family:inherit;background:var(--ink);color:var(--pearl);border:1px solid var(--line);border-radius:12px;color-scheme:dark}
 .vp{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-top:1px dashed var(--line);padding-top:9px}
 .vp b{color:var(--pearl)}
 .vh2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:22px}
@@ -528,6 +533,7 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
   <h3 id="mT"></h3><p id="mP"></p>
   <label class="mchk hide" id="mC"><input type="checkbox" id="mCk"><span id="mCt"></span></label>
   <input id="mType" class="hide" autocomplete="off" autocapitalize="characters">
+  <div class="medit hide" id="mEd"><label>Dia<input type="date" id="mDate"></label><label>Horário<input type="time" id="mTime"></label></div>
   <div class="mbtn"><button class="btn ghost" id="mNo">Cancelar</button><button class="btn danger" id="mYes">Excluir</button></div>
 </div></div>
 
@@ -1034,6 +1040,7 @@ document.addEventListener("click",e=>{
   else if(a==="schgo"){ const o=orders.find(x=>x.id===id); patch(id,()=>({liberado:true})); if(o) toast(`Pedido #${o.n} trazido para a fila`); }
   else if(a==="reopen") patch(id,()=>({status:"preparando",doneAt:null,entregue:null}));
   else if(a==="hand") patch(id,()=>({entregue:Date.now()}));
+  else if(a==="edit") editOrder(id);
   else if(a==="del"){
     const o=orders.find(x=>x.id===id); if(o) removeOrders([o],`Remover o pedido #${o.n}${o.cliente?" de "+o.cliente:""} da fila da cozinha? Não dá para desfazer.`,"Remover este pedido?");
   }
@@ -1209,6 +1216,7 @@ function ticket(o,rec){
   if(o.status==="novo") acts=`<button class="btn sec" data-act="start" data-o="${o.id}">Iniciar preparo</button><button class="btn" data-act="finish" data-o="${o.id}">Pronto ✓</button>`;
   else if(o.status==="preparando") acts=`<button class="btn" data-act="finish" data-o="${o.id}">Marcar pronto ✓</button>`;
   else acts=`<button class="btn sec" data-act="reopen" data-o="${o.id}">Reabrir</button>`;
+  if(rec&&o.status!=="pronto") acts+=`<button class="btn ghost" style="flex:0 0 auto" data-act="edit" data-o="${o.id}">Alterar horário</button>`;
   if(rec) acts+=`<button class="btn ghost" style="flex:0 0 auto" data-act="del" data-o="${o.id}">${confirmDel===o.id?"Confirmar remoção":"Remover"}</button>`;
   const hint=isCur?(nxt===undefined?`<div class="curhint all">✓ Tudo pronto · <kbd>Espaço</kbd> conclui e vai ao próximo</div>`:`<div class="curhint"><kbd>Espaço</kbd> marca: <b>${esc(o.items[nxt].from?fullName(o.items[nxt]):o.items[nxt].nome)}</b></div>`):"";
   return `<article class="card ${t.cls}${o.status==="preparando"?" prep-on":""}${isCur?" cur":""}" data-card="${o.id}">
@@ -1553,7 +1561,7 @@ function renderSched(){
     const os=days[k];
     return `<div class="sdh">${esc(dayShort(os[0].dueAt))} · ${rel(os[0].dueAt)}</div>`+os.map(o=>{
       const en=o.modo==="Entrega", its=o.items.slice(0,4).map(i=>i.q+"× "+esc(fullName(i))).join(" · ")+(o.items.length>4?` · +${o.items.length-4}`:"");
-      return `<div class="sk"><div class="sd"><b>${hhmm(o.dueAt)}</b><small>${esc(dayShort(o.dueAt))}</small></div><div class="sm"><b>#${o.n} ${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span>${o.total?`<span>${esc(o.total)}</span> · `:""}<span>${esc(o.pagamento||"")}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}`:""}<br><span class="si">${its}</span></div><div class="sb"><button class="btn" data-act="schgo" data-o="${esc(o.id)}">Trazer para a fila</button><button class="btn ghost" data-act="del" data-o="${esc(o.id)}">Remover</button></div></div>`;
+      return `<div class="sk"><div class="sd"><b>${hhmm(o.dueAt)}</b><small>${esc(dayShort(o.dueAt))}</small></div><div class="sm"><b>#${o.n} ${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span>${o.total?`<span>${esc(o.total)}</span> · `:""}<span>${esc(o.pagamento||"")}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}`:""}<br><span class="si">${its}</span></div><div class="sb"><button class="btn" data-act="schgo" data-o="${esc(o.id)}">Trazer para a fila</button><button class="btn sec" data-act="edit" data-o="${esc(o.id)}">Alterar</button><button class="btn ghost" data-act="del" data-o="${esc(o.id)}">Remover</button></div></div>`;
     }).join("");
   }).join(""):"";
   if(html!==schHtml){ schHtml=html; el.innerHTML=html; el.classList.toggle("hide",!html) }
@@ -1633,6 +1641,7 @@ function viewCard(o){
     <div><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="vl">${esc(itens)}${o.obs?`<br><b style="color:var(--orange)">Obs.:</b> ${esc(o.obs)}`:""}</div>
     <div class="vp"><span>Pagamento: <b>${esc(o.pagamento||"—")}</b></span><span>${d} de ${n} itens · Total <b>${o.total?"R$ "+esc(o.total):"—"}</b></span></div>
+    <div class="vact">${done?"":`<button class="btn sec" data-act="edit" data-o="${esc(o.id)}">✏️ Alterar horário</button>`}<button class="btn ghost" data-act="del" data-o="${esc(o.id)}">🗑 Excluir</button></div>
   </article>`;
 }
 function viewPanel(act,dn){
@@ -1896,11 +1905,15 @@ function askConfirm(o){
     c.classList.toggle("hide",!o.check); ck.checked=false; $("#mCt").textContent=o.check||"";
     ty.classList.toggle("hide",!o.word); ty.value=""; ty.placeholder=o.word?`Digite ${o.word} para confirmar`:"";
     yes.disabled=!!o.word;
+    $("#mEd").classList.toggle("hide",!o.edit); yes.classList.toggle("danger",!o.edit);
+    if(o.edit){ $("#mDate").value=o.edit.date; $("#mTime").value=o.edit.time }
     mdlRes=v=>{ $("#mdl").classList.add("hide"); mdlRes=null; res(v) };
     $("#mdl").classList.remove("hide");
     setTimeout(()=>{ (o.word?ty:$("#mNo")).focus() },30);
     ty.oninput=()=>{ yes.disabled=o.word&&ty.value.trim().toUpperCase()!==o.word };
-    yes.onclick=()=>mdlRes&&mdlRes({ok:true,check:ck.checked});
+    yes.onclick=()=>{ if(!mdlRes) return;
+      if(o.edit){ const d=$("#mDate").value, t=$("#mTime").value; if(!d||!t){ toast("Escolha o dia e o horário."); return } mdlRes({ok:true,date:d,time:t}); return }
+      mdlRes({ok:true,check:ck.checked}) };
   });
 }
 $("#mNo").onclick=()=>mdlRes&&mdlRes(null);
@@ -1918,6 +1931,19 @@ async function histDelete(ids){
     toast(e&&e.code==="permission-denied"?"Falta liberar a exclusão do histórico nas regras do Firebase.":"Não foi possível excluir. Tente de novo.");
     return false;
   }
+}
+const p2=n=>String(n).padStart(2,"0");
+async function editOrder(id){
+  const o=orders.find(x=>x.id===id); if(!o) return;
+  const d=new Date(o.dueAt), tm=p2(d.getHours())+":"+p2(d.getMinutes());
+  const r=await askConfirm({title:`Alterar horário do pedido #${o.n}`,text:`${o.cliente||"Cliente"} · marcado para ${dayShort(o.dueAt)} às ${tm}. Escolha o novo dia e horário.`,ok:"Salvar",edit:{date:d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()),time:tm}});
+  if(!r) return;
+  const [y,m,dd]=r.date.split("-"), [H,M]=r.time.split(":"), nd=new Date(+y,+m-1,+dd,+H,+M,0,0);
+  const hoje=dayStart(nd)===dayStart(Date.now());
+  const horario=hoje?"Hoje às "+r.time:`Agendado para ${nd.toLocaleDateString("pt-BR",{weekday:"long"})}, ${p2(dd)}/${p2(m)}/${y} às ${r.time}`;
+  patch(id,x=>({dueAt:+nd,asap:false,horario,horarioCliente:x.horarioCliente||x.horario||"",liberado:false}));
+  const n=orders.find(x=>x.id===id);
+  toast(n&&isHeld(n)?`📅 Pedido #${o.n} agendado para ${dayShort(nd)} às ${r.time}`:`Pedido #${o.n} alterado para ${r.time}`);
 }
 async function removeOrders(list,text,title){
   const r=await askConfirm({title,text,ok:"Remover da fila",check:"Apagar também do histórico (use para pedidos de teste)"});
