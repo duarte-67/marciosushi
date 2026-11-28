@@ -521,6 +521,8 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
 .acts{display:flex;gap:10px;padding:8px 16px 16px}
 .acts .btn{flex:1;padding:15px}
 .acts .btn.sec{background:var(--coal);color:var(--pearl)}
+.acts2{padding-top:0;flex-wrap:wrap}
+.acts2 .btn{flex:1 1 auto;padding:11px 12px;font-size:14px;white-space:nowrap;min-width:0}
 .empty{text-align:center;color:var(--muted);padding:44px 10px;border:1px dashed var(--line);border-radius:20px}
 .lock{position:fixed;inset:0;background:rgba(28,27,26,.72);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
 .lock.hide{display:none}
@@ -1296,15 +1298,16 @@ function ticket(o,rec){
   if(o.status==="novo") acts=`<button class="btn sec" data-act="start" data-o="${o.id}">Iniciar preparo</button><button class="btn" data-act="finish" data-o="${o.id}">Pronto ✓</button>`;
   else if(o.status==="preparando") acts=`<button class="btn" data-act="finish" data-o="${o.id}">Marcar pronto ✓</button>`;
   else acts=`<button class="btn sec" data-act="reopen" data-o="${o.id}">Reabrir</button>`;
-  if(rec) acts+=`<button class="btn ${o.pago?"sec":"ghost"}" style="flex:0 0 auto" data-act="paid" data-o="${o.id}">${o.pago?"✓ Pago · desfazer":"💰 Marcar como pago"}</button>`;
-  if(rec&&o.status!=="pronto") acts+=`<button class="btn ghost" style="flex:0 0 auto" data-act="edit" data-o="${o.id}">Alterar pedido</button>`;
-  if(rec) acts+=`<button class="btn ghost" style="flex:0 0 auto" data-act="del" data-o="${o.id}">${confirmDel===o.id?"Confirmar remoção":"Remover"}</button>`;
+  let acts2="";
+  if(rec) acts2+=`<button class="btn ${o.pago?"sec":"ghost"}" data-act="paid" data-o="${o.id}">${o.pago?"✓ Pago · desfazer":"💰 Marcar como pago"}</button>`;
+  if(rec&&o.status!=="pronto") acts2+=`<button class="btn ghost" data-act="edit" data-o="${o.id}">Alterar pedido</button>`;
+  if(rec) acts2+=`<button class="btn ghost" data-act="del" data-o="${o.id}">${confirmDel===o.id?"Confirmar remoção":"Remover"}</button>`;
   const hint=isCur?(nxt===undefined?`<div class="curhint all">✓ Tudo pronto · <kbd>Espaço</kbd> conclui e vai ao próximo</div>`:`<div class="curhint"><kbd>Espaço</kbd> marca: <b>${esc(o.items[nxt].from?fullName(o.items[nxt]):o.items[nxt].nome)}</b></div>`):"";
   return `<article class="card ${t.cls}${o.status==="preparando"?" prep-on":""}${isCur?" cur":""}" data-card="${o.id}">
     <div class="ch" data-act="focus" data-o="${o.id}"><span class="num">#${o.n}</span>
       <div class="due">${hhmm(o.dueAt)}<small class="${t.cls}">${o.asap&&o.status!=="pronto"?"assim que possível · ":""}${t.txt}${o.horarioCliente?` · cliente pediu ${esc(clientTime(o.horarioCliente))}`:""}</small></div>
       <div class="tags">${o.pago?'<span class="tag pg">✓ Pago</span>':""}${totPcs?`<span class="tag tp">${pcTxt(totPcs)}</span>`:""}${isCur?'<span class="tag or">Agora</span>':""}${isNew?'<span class="tag or">Novo</span>':""}${o.status==="preparando"?'<span class="tag st">Preparando</span>':""}<span class="tag">${esc(o.modo)}</span></div></div>
-    ${info}<div class="items">${items}</div>${hint}${obs}<div class="acts">${acts}</div></article>`;
+    ${info}<div class="items">${items}</div>${hint}${obs}<div class="acts">${acts}</div>${acts2?`<div class="acts acts2">${acts2}</div>`:""}</article>`;
 }
 function mini(o){
   const n=o.items.reduce((a,i)=>a+i.q,0);
