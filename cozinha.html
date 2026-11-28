@@ -165,7 +165,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--orange)}
 .rowc{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .btn{background:var(--orange);color:#fff;font-weight:700;border-radius:14px;padding:13px 18px;font-size:15px}
 .btn:active{transform:scale(.98)}
-.btn.sec{background:var(--ink2);color:var(--pearl);border:1px solid var(--line)}
+.btn.sec{background:var(--ink2);color:var(--pearl);border:1px solid var(--line);margin-top:0}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);padding:9px 14px;font-size:13px;border-radius:12px}
 .btn.danger{background:var(--late);color:#fff}
 .mdl{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -306,6 +306,36 @@ details.prod summary span{font-weight:500;color:var(--muted);font-size:13px}
 .bar{height:8px;border-radius:99px;background:rgba(244,244,244,.1);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--orange);border-radius:99px;transition:width .3s}
 .vl{font-size:13.5px;color:#cfcdca}
+.vi{display:inline}
+.vi+.vi::before{content:" · ";color:var(--muted)}
+/* painel no desktop: ocupa a tela toda, mais colunas e letras maiores */
+body.kp .wrap{max-width:none;padding:0 22px}
+body.kp .vsum{gap:14px}
+body.kp .vsum div{padding:12px 22px;min-width:130px;border-radius:18px}
+body.kp .vsum b{font-size:36px}
+body.kp .vsum small{font-size:12.5px}
+body.kp .vgrid{grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:18px}
+body.kp .vc{padding:20px 22px;gap:15px;border-left-width:9px;border-radius:24px}
+body.kp .vh{gap:16px}
+body.kp .vh .num{font-size:26px;padding:7px 15px;border-radius:14px}
+body.kp .vh .nm{font-size:26px;line-height:1.15}
+body.kp .vh .nm small{font-size:15px;margin-top:4px}
+body.kp .vt .hr{font-size:46px}
+body.kp .cdw{font-size:15px}
+body.kp .cdw .cd{font-size:30px}
+body.kp .steps span{font-size:14px;padding:8px 4px}
+body.kp .bar{height:10px}
+body.kp .vl{font-size:26px;line-height:1.3;color:var(--pearl)}
+body.kp .vi{display:block;padding:4px 0}
+body.kp .vi+.vi::before{content:none}
+body.kp .vi b{color:var(--orange);margin-right:4px}
+body.kp .vl b[style]{font-size:22px}
+body.kp .vp{font-size:17px;padding-top:12px;flex-wrap:wrap}
+body.kp .vact{flex-wrap:wrap}
+body.kp .vact{align-items:stretch}
+body.kp .vact .btn{font-size:15px;padding:12px;flex:1 1 auto;white-space:nowrap;min-height:52px;display:flex;align-items:center;justify-content:center}
+body.kp .vh2{font-size:14px;margin-top:30px}
+body.kp .count{font-size:18px}
 .vact{display:flex;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
 .vact .btn{flex:1;padding:10px 12px;font-size:14px}
 .mbox .medit{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:0 0 14px}
@@ -1308,7 +1338,7 @@ function render(){
   const pain=mode==="painel", dsk=mode==="sushiman"&&desk.matches, sv=mode==="sushiman"&&sview==="preparo", kan=dsk&&!sv;
   document.body.classList.toggle("k",(mode==="sushiman"||mode==="painel")&&desk.matches);
   { const cx=mode==="caixa"; document.body.classList.toggle("cx",cx); $("#cxSec").classList.toggle("hide",!cx); if(cx){ if(!CX.opened){ CX.opened=true; if(!$("#cxData").value) $("#cxData").value=dayKey(Date.now()); cxLoad() } else cxRender() } else CX.opened=false; }
-  document.body.classList.toggle("ks",dsk);
+  document.body.classList.toggle("ks",dsk); document.body.classList.toggle("kp",pain&&desk.matches);
   document.body.classList.toggle("sm",mode==="sushiman");
   if(dsk!==wasKs){wasKs=dsk;$("#prod").open=!dsk}
   $("#svTop").classList.toggle("hide",mode!=="sushiman");
@@ -1686,13 +1716,13 @@ function viewCard(o){
   const pct=done?100:o.status==="preparando"?Math.max(12,Math.round(d/n*100)):Math.round(d/n*100);
   const st=done?2:o.status==="preparando"?1:0;
   const steps=["Na fila","Preparando","Pronto"].map((t,i)=>`<span class="${i<st?"past":i===st?"on":""}">${t}</span>`).join("");
-  const itens=o.items.map(i=>i.q+"× "+i.nome+(pcsOf(i)?" ("+pcTxt(pcsOf(i))+")":"")).join(" · ");
+  const itens=o.items.map(i=>`<span class="vi"><b>${i.q}×</b> ${esc(i.nome)}${pcsOf(i)?" ("+esc(pcTxt(pcsOf(i)))+")":""}</span>`).join("");
   return `<article class="vc${done?" done":""}">
     <div class="vh"><span class="num">#${o.n}</span><div class="nm">${esc(o.cliente||"Cliente")}<small>${esc(o.modo)}${o.modo==="Entrega"&&o.endereco?" · "+esc(o.endereco):""}</small></div>
       <div class="vt"><div class="hr">${hhmm(o.dueAt)}</div>${done?`<div class="cdw" style="color:var(--muted)">pronto${o.doneAt?" às "+hhmm(o.doneAt):""}</div>`:`<div class="cdw" data-due="${o.dueAt}"></div>`}</div></div>
     <div class="steps">${steps}</div>
     <div><div class="bar"><i style="width:${pct}%"></i></div></div>
-    <div class="vl">${esc(itens)}${o.obs?`<br><b style="color:var(--orange)">Obs.:</b> ${esc(o.obs)}`:""}</div>
+    <div class="vl">${itens}${o.obs?`<br><b style="color:var(--orange)">Obs.:</b> ${esc(o.obs)}`:""}</div>
     <div class="vp"><span>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pago?' <span class="pgok">✓ PAGO</span>':""}</span><span>${d} de ${n} itens · Total <b>${o.total?"R$ "+esc(o.total):"—"}</b>${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</span></div>
     <div class="vact"><button class="btn ${o.pago?"sec":"ghost"}" data-act="paid" data-o="${esc(o.id)}">${o.pago?"✓ Pago · desfazer":"💰 Marcar pago"}</button>${done?"":`<button class="btn sec" data-act="edit" data-o="${esc(o.id)}">✏️ Alterar</button>`}<button class="btn ghost" data-act="del" data-o="${esc(o.id)}">🗑 Excluir</button></div>
   </article>`;
