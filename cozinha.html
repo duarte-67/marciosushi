@@ -343,7 +343,7 @@ body.kp .count{font-size:18px}
 .mbox .medit{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:0 0 14px}
 .mbox .medit .full{grid-column:1/-1}
 .mbox .medit label{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.mbox .medit input{width:100%;margin-top:5px;padding:12px;font-size:16px;font-family:inherit;background:var(--ink);color:var(--pearl);border:1px solid var(--line);border-radius:12px;color-scheme:dark}
+.mbox .medit select,.mbox .medit input{width:100%;margin-top:5px;padding:12px;font-size:16px;font-family:inherit;background:var(--ink);color:var(--pearl);border:1px solid var(--line);border-radius:12px;color-scheme:dark}
 .vp{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-top:1px dashed var(--line);padding-top:9px}
 .vp b{color:var(--pearl)}
 .vh2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:22px}
@@ -587,7 +587,7 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
   <h3 id="mT"></h3><p id="mP"></p>
   <label class="mchk hide" id="mC"><input type="checkbox" id="mCk"><span id="mCt"></span></label>
   <input id="mType" class="hide" autocomplete="off" autocapitalize="characters">
-  <div class="medit hide" id="mEd"><label>Dia<input type="date" id="mDate"></label><label>Horário<input type="time" id="mTime"></label><label class="full">Total do pedido (R$)<input id="mTot" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label class="full">Motivo do ajuste (opcional)<input id="mWhy" maxlength="80" autocomplete="off" placeholder="Ex.: cortesia, cardápio antigo"></label></div>
+  <div class="medit hide" id="mEd"><label>Dia<input type="date" id="mDate"></label><label>Horário<input type="time" id="mTime"></label><label class="full">Forma de pagamento<select id="mPay"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label><label class="full">Total do pedido (R$)<input id="mTot" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label class="full">Motivo do ajuste (opcional)<input id="mWhy" maxlength="80" autocomplete="off" placeholder="Ex.: cortesia, cardápio antigo"></label></div>
   <div class="mbtn"><button class="btn ghost" id="mNo">Cancelar</button><button class="btn danger" id="mYes">Excluir</button></div>
 </div></div>
 
@@ -1295,7 +1295,7 @@ function ticket(o,rec){
   const items=displayGroups(o).map(g=>g.combo
     ?`<div class="cmb"><b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
     :`<div class="cat">${esc(g.label)}</div>`+g.list.map(x=>btn(x,false)).join("")).join("");
-  const info=rec?`<div class="info"><div><b>${esc(o.cliente||"Cliente")}</b> · ${esc(o.modo)}</div>${o.modo==="Entrega"&&o.endereco?`<div>${esc(o.endereco)}</div>`:""}${o.modo==="Entrega"&&o.mapa?`<div><a class="maplnk" href="${esc(o.mapa)}" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a></div>`:""}<div>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pago?' <span class="pgok">✓ PAGO</span>':""}${o.total?` · Total: <b>R$ ${esc(o.total)}</b>`:""}${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</div></div>`:"";
+  const info=rec?`<div class="info"><div><b>${esc(o.cliente||"Cliente")}</b> · ${esc(o.modo)}</div>${o.modo==="Entrega"&&o.endereco?`<div>${esc(o.endereco)}</div>`:""}${o.modo==="Entrega"&&o.mapa?`<div><a class="maplnk" href="${esc(o.mapa)}" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a></div>`:""}<div>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pagamentoOriginal?` <small class="pgok" style="color:var(--warn)">(era ${esc(o.pagamentoOriginal)})</small>`:""}${o.pago?' <span class="pgok">✓ PAGO</span>':""}${o.total?` · Total: <b>R$ ${esc(o.total)}</b>`:""}${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</div></div>`:"";
   const obs=o.obs?`<div class="obs"><small>Observação</small>${esc(o.obs)}</div>`:"";
   let acts="";
   if(o.status==="novo") acts=`<button class="btn sec" data-act="start" data-o="${o.id}">Iniciar preparo</button><button class="btn" data-act="finish" data-o="${o.id}">Pronto ✓</button>`;
@@ -1726,7 +1726,7 @@ function viewCard(o){
     <div class="steps">${steps}</div>
     <div><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="vl">${itens}${o.obs?`<br><b style="color:var(--orange)">Obs.:</b> ${esc(o.obs)}`:""}</div>
-    <div class="vp"><span>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pago?' <span class="pgok">✓ PAGO</span>':""}</span><span>${d} de ${n} itens · Total <b>${o.total?"R$ "+esc(o.total):"—"}</b>${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</span></div>
+    <div class="vp"><span>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pagamentoOriginal?` <small class="pgok" style="color:var(--warn)">(era ${esc(o.pagamentoOriginal)})</small>`:""}${o.pago?' <span class="pgok">✓ PAGO</span>':""}</span><span>${d} de ${n} itens · Total <b>${o.total?"R$ "+esc(o.total):"—"}</b>${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</span></div>
     <div class="vact"><button class="btn ${o.pago?"sec":"ghost"}" data-act="paid" data-o="${esc(o.id)}">${o.pago?"✓ Pago · desfazer":"💰 Marcar pago"}</button>${done?"":`<button class="btn sec" data-act="edit" data-o="${esc(o.id)}">✏️ Alterar</button>`}<button class="btn ghost" data-act="del" data-o="${esc(o.id)}">🗑 Excluir</button></div>
   </article>`;
 }
@@ -2141,13 +2141,13 @@ function askConfirm(o){
     ty.classList.toggle("hide",!o.word); ty.value=""; ty.placeholder=o.word?`Digite ${o.word} para confirmar`:"";
     yes.disabled=!!o.word;
     $("#mEd").classList.toggle("hide",!o.edit); yes.classList.toggle("danger",!o.edit);
-    if(o.edit){ $("#mDate").value=o.edit.date; $("#mTime").value=o.edit.time; $("#mTot").value=o.edit.total||""; $("#mWhy").value=o.edit.why||"" }
+    if(o.edit){ $("#mDate").value=o.edit.date; $("#mTime").value=o.edit.time; $("#mTot").value=o.edit.total||""; $("#mWhy").value=o.edit.why||""; $("#mPay").value=o.edit.pay||"Pix" }
     mdlRes=v=>{ $("#mdl").classList.add("hide"); mdlRes=null; res(v) };
     $("#mdl").classList.remove("hide");
     setTimeout(()=>{ (o.word?ty:$("#mNo")).focus() },30);
     ty.oninput=()=>{ yes.disabled=o.word&&ty.value.trim().toUpperCase()!==o.word };
     yes.onclick=()=>{ if(!mdlRes) return;
-      if(o.edit){ const d=$("#mDate").value, t=$("#mTime").value; if(!d||!t){ toast("Escolha o dia e o horário."); return } const tt=$("#mTot").value.trim(); if(tt&&!/^(?:R\$\s*)?\d[\d.,]*$/.test(tt)){ toast("Valor inválido. Use por exemplo 189,90 (ou 0 para cortesia)."); return } mdlRes({ok:true,date:d,time:t,total:tt,why:$("#mWhy").value.trim()}); return }
+      if(o.edit){ const d=$("#mDate").value, t=$("#mTime").value; if(!d||!t){ toast("Escolha o dia e o horário."); return } const tt=$("#mTot").value.trim(); if(tt&&!/^(?:R\$\s*)?\d[\d.,]*$/.test(tt)){ toast("Valor inválido. Use por exemplo 189,90 (ou 0 para cortesia)."); return } mdlRes({ok:true,date:d,time:t,total:tt,why:$("#mWhy").value.trim(),pay:$("#mPay").value}); return }
       mdlRes({ok:true,check:ck.checked}) };
   });
 }
@@ -2168,10 +2168,11 @@ async function histDelete(ids){
   }
 }
 const p2=n=>String(n).padStart(2,"0");
+const kindOf=t=>{const n=norm(t||""); return n.includes("pix")?"Pix":n.includes("cart")?"Cartão":n.includes("dinh")?"Dinheiro":""};
 async function editOrder(id){
   const o=orders.find(x=>x.id===id); if(!o) return;
   const d=new Date(o.dueAt), tm=p2(d.getHours())+":"+p2(d.getMinutes());
-  const r=await askConfirm({title:`Alterar pedido #${o.n}`,text:`${o.cliente||"Cliente"} · marcado para ${dayShort(o.dueAt)} às ${tm}${o.total?" · total R$ "+o.total:""}. Mude o horário e/ou o valor (por exemplo, para dar um desconto).`,ok:"Salvar",edit:{date:d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()),time:tm,total:o.total||"",why:o.ajuste||""}});
+  const r=await askConfirm({title:`Alterar pedido #${o.n}`,text:`${o.cliente||"Cliente"} · marcado para ${dayShort(o.dueAt)} às ${tm}${o.total?" · total R$ "+o.total:""}. Mude o horário, a forma de pagamento e/ou o valor (por exemplo, para dar um desconto).`,ok:"Salvar",edit:{date:d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate()),time:tm,total:o.total||"",why:o.ajuste||"",pay:kindOf(o.pagamento)||"Pix"}});
   if(!r) return;
   const [y,m,dd]=r.date.split("-"), [H,M]=r.time.split(":"), nd=new Date(+y,+m-1,+dd,+H,+M,0,0);
   const hoje=dayStart(nd)===dayStart(Date.now());
@@ -2181,10 +2182,13 @@ async function editOrder(id){
   let vp={};
   if(mudouV){ if(baseTot&&Math.round(novoV*100)===Math.round(money(baseTot)*100)) vp={total:baseTot,totalOriginal:null,ajuste:null}; else vp={total:fmt(novoV),totalOriginal:baseTot||null,ajuste:r.why||o.ajuste||(novoV===0?"Cortesia":"Valor ajustado")} }
   else if(o.totalOriginal&&r.why!==(o.ajuste||"")) vp={ajuste:r.why||"Valor ajustado"};
+  const mudouP=!!r.pay&&r.pay!==kindOf(o.pagamento);
+  if(mudouP){ vp.pagamento=r.pay; vp.pagamentoOriginal=o.pagamentoOriginal||o.pagamento||""; if(r.pay===kindOf(o.pagamentoOriginal)) { vp.pagamento=o.pagamentoOriginal; vp.pagamentoOriginal=null } }
   const mudouH=+nd!==o.dueAt;
   patch(id,x=>({dueAt:+nd,asap:mudouH?false:x.asap,horario:mudouH?horario:x.horario,horarioCliente:x.horarioCliente||x.horario||"",liberado:mudouH?false:x.liberado,...vp}));
   const n=orders.find(x=>x.id===id);
-  toast(mudouV&&!mudouH?`Pedido #${o.n}: valor alterado para R$ ${vp.total}`:n&&isHeld(n)?`📅 Pedido #${o.n} agendado para ${dayShort(nd)} às ${r.time}`:`Pedido #${o.n} alterado`+(mudouV?` · R$ ${vp.total}`:` para ${r.time}`));
+  if(mudouP&&r.pay==="Cartão"&&displayGroups(o).some(g=>g.combo)) setTimeout(()=>toast("Combo no cartão paga o preço cheio. Ajuste o total se precisar."),2600);
+  toast(mudouP&&!mudouV&&!mudouH?`Pedido #${o.n}: pagamento alterado para ${r.pay}`:mudouV&&!mudouH?`Pedido #${o.n}: valor alterado para R$ ${vp.total}`:n&&isHeld(n)?`📅 Pedido #${o.n} agendado para ${dayShort(nd)} às ${r.time}`:`Pedido #${o.n} alterado`+(mudouV?` · R$ ${vp.total}`:` para ${r.time}`));
 }
 async function removeOrders(list,text,title){
   const r=await askConfirm({title,text,ok:"Remover da fila",check:"Apagar também do histórico (use para pedidos de teste)"});
