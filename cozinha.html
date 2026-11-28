@@ -48,7 +48,9 @@ body.k .wrap{max-width:1240px}
 .clock i{font-style:normal;font-size:.55em;color:var(--muted);margin-left:2px}
 .snd{border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--muted)}
 .snd.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px;align-items:start}
+.kan{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin:20px auto 0;max-width:1180px;align-items:start}
+.khead{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.khead b{color:var(--pearl)}
 .col{background:rgba(244,244,244,.04);border:1px solid var(--line);border-radius:24px;padding:14px}
 .col>h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:10px;margin:2px 2px 14px;font-weight:700}
 .col>h3 i{font-style:normal;background:var(--orange);color:#fff;border-radius:99px;min-width:26px;height:26px;display:grid;place-items:center;font-size:13px;padding:0 8px}
@@ -85,7 +87,8 @@ body.ks .prodcat h4{font-size:15px;margin-bottom:6px}
 body.ks .prodrow{font-size:21px;padding:6px 0}
 body.ks .prodrow b{font-size:28px;min-width:50px}
 body.ks .prodrow em{font-size:17px}
-body.ks .kan{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.9fr);gap:20px}
+body.ks .kan{gap:22px}
+body.ks .khead{font-size:20px}
 body.ks .col{padding:18px;border-radius:28px}
 body.ks .col>h3{font-size:20px;margin-bottom:18px}
 body.ks .col>h3 i{min-width:40px;height:40px;font-size:21px}
@@ -1314,11 +1317,9 @@ function mini(o){
   return `<div class="mini"><span class="num">#${o.n}</span><div class="m"><b>${esc(o.items.slice(0,2).map(i=>i.q+"× "+i.nome).join(", "))}${o.items.length>2?"…":""}</b>${n} item(ns) · pronto${o.doneAt?" às "+hhmm(o.doneAt):""}</div><button class="btn sec" data-act="reopen" data-o="${o.id}">Reabrir</button></div>`;
 }
 function kanban(act,dn){
-  const fila=act.filter(o=>o.status==="novo"), prep=act.filter(o=>o.status==="preparando");
-  const col=(t,list,html,extra)=>`<section class="col"><h3>${t}<i>${list.length}</i>${extra?`<span>${extra}</span>`:""}</h3><div class="stack">${list.length?html:`<div class="empty">Nada aqui</div>`}</div></section>`;
-  return col("Na fila",fila,fila.map(o=>ticket(o,false)).join(""),fila[0]?`próximo às ${hhmm(fila[0].dueAt)}`:"")
-    +col("Preparando",prep,prep.map(o=>ticket(o,false)).join(""),"")
-    +col("Prontos",dn,dn.slice(0,8).map(mini).join(""),dn.length>8?`últimos 8 de ${dn.length}`:"");
+  if(!act.length) return `<div class="empty">Sem pedidos na fila. 🍣</div>`;
+  const nx=act.find(o=>o.status==="novo");
+  return `<div class="khead"><b>${act.length}</b> ${act.length===1?"pedido":"pedidos"} · por horário${nx?` · próximo às <b>${hhmm(nx.dueAt)}</b>`:""}</div>`+act.map(o=>ticket(o,false)).join("");
 }
 const srcTxt=x=>{const k=Object.keys(x.src||{}); if(!k.some(n=>n!=="Avulso")) return ""; return `<small class="srcs">${k.sort().map(n=>`${esc(n)}: ${x.src[n]}`).join(" · ")}</small>`};
 function production(active){
