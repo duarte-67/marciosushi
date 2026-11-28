@@ -222,7 +222,6 @@ details.prod summary span{font-weight:500;color:var(--muted);font-size:13px}
 .psec>h2{font-family:var(--serif);font-size:20px;font-weight:600}
 .psec>p{font-size:13px;color:var(--muted);margin:4px 0 12px}
 .pgrid{display:grid;gap:14px;grid-template-columns:1fr;align-items:start}
-@media(min-width:900px){.pgrid{grid-template-columns:1fr 1fr}}
 .pc{background:var(--ink2);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:20px;padding:14px 16px}
 .pc.warn{border-left-color:var(--warn)} .pc.late{border-left-color:var(--late)}
 .pc h3{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
@@ -435,7 +434,7 @@ body.ks .oi .cd{font-size:38px}
 body.ks .oi .pt{font-size:17px}
 body.ks .oi .pb{height:8px;margin-top:6px}
 #prepView{display:grid;gap:16px;grid-template-columns:1fr;margin-top:16px}
-@media(min-width:900px){#prepView{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){#prepView,.pgrid{max-width:1180px;margin-left:auto;margin-right:auto}}
 .bsum{font-size:14px;color:var(--muted);font-weight:600}
 .bsum .khint{display:block;font-size:12.5px;font-weight:500;margin-top:4px}
 .bsum kbd,.btn kbd{font:inherit;font-weight:700;background:rgba(255,255,255,.12);border-radius:6px;padding:1px 7px}
