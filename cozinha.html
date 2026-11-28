@@ -454,6 +454,8 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
 .tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:4px 9px;background:var(--grey);color:var(--coal)}
 .tag.or{background:var(--orange);color:#fff}
 .tag.st{background:var(--coal);color:var(--pearl)}
+.tag.pg{background:var(--ok);color:#06210f}
+.pgok{color:var(--ok);font-weight:800;letter-spacing:.04em}
 .items{padding:4px 16px 8px}
 .cat{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--burnt);font-weight:700;margin:10px 0 2px}
 .it{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(28,27,26,.1);cursor:pointer;width:100%;text-align:left}
@@ -1040,6 +1042,7 @@ document.addEventListener("click",e=>{
   else if(a==="schgo"){ const o=orders.find(x=>x.id===id); patch(id,()=>({liberado:true})); if(o) toast(`Pedido #${o.n} trazido para a fila`); }
   else if(a==="reopen") patch(id,()=>({status:"preparando",doneAt:null,entregue:null}));
   else if(a==="hand") patch(id,()=>({entregue:Date.now()}));
+  else if(a==="paid"){ const o=orders.find(x=>x.id===id); if(o){ patch(id,x=>({pago:x.pago?null:Date.now()})); toast(o.pago?`Pedido #${o.n}: pagamento desmarcado`:`💰 Pedido #${o.n} marcado como pago`) } }
   else if(a==="edit") editOrder(id);
   else if(a==="del"){
     const o=orders.find(x=>x.id===id); if(o) removeOrders([o],`Remover o pedido #${o.n}${o.cliente?" de "+o.cliente:""} da fila da cozinha? Não dá para desfazer.`,"Remover este pedido?");
@@ -1210,19 +1213,20 @@ function ticket(o,rec){
   const items=displayGroups(o).map(g=>g.combo
     ?`<div class="cmb"><b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
     :`<div class="cat">${esc(g.label)}</div>`+g.list.map(x=>btn(x,false)).join("")).join("");
-  const info=rec?`<div class="info"><div><b>${esc(o.cliente||"Cliente")}</b> · ${esc(o.modo)}</div>${o.modo==="Entrega"&&o.endereco?`<div>${esc(o.endereco)}</div>`:""}${o.modo==="Entrega"&&o.mapa?`<div><a class="maplnk" href="${esc(o.mapa)}" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a></div>`:""}<div>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.total?` · Total: <b>R$ ${esc(o.total)}</b>`:""}</div></div>`:"";
+  const info=rec?`<div class="info"><div><b>${esc(o.cliente||"Cliente")}</b> · ${esc(o.modo)}</div>${o.modo==="Entrega"&&o.endereco?`<div>${esc(o.endereco)}</div>`:""}${o.modo==="Entrega"&&o.mapa?`<div><a class="maplnk" href="${esc(o.mapa)}" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a></div>`:""}<div>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pago?' <span class="pgok">✓ PAGO</span>':""}${o.total?` · Total: <b>R$ ${esc(o.total)}</b>`:""}</div></div>`:"";
   const obs=o.obs?`<div class="obs"><small>Observação</small>${esc(o.obs)}</div>`:"";
   let acts="";
   if(o.status==="novo") acts=`<button class="btn sec" data-act="start" data-o="${o.id}">Iniciar preparo</button><button class="btn" data-act="finish" data-o="${o.id}">Pronto ✓</button>`;
   else if(o.status==="preparando") acts=`<button class="btn" data-act="finish" data-o="${o.id}">Marcar pronto ✓</button>`;
   else acts=`<button class="btn sec" data-act="reopen" data-o="${o.id}">Reabrir</button>`;
+  if(rec) acts+=`<button class="btn ${o.pago?"sec":"ghost"}" style="flex:0 0 auto" data-act="paid" data-o="${o.id}">${o.pago?"✓ Pago · desfazer":"💰 Marcar como pago"}</button>`;
   if(rec&&o.status!=="pronto") acts+=`<button class="btn ghost" style="flex:0 0 auto" data-act="edit" data-o="${o.id}">Alterar horário</button>`;
   if(rec) acts+=`<button class="btn ghost" style="flex:0 0 auto" data-act="del" data-o="${o.id}">${confirmDel===o.id?"Confirmar remoção":"Remover"}</button>`;
   const hint=isCur?(nxt===undefined?`<div class="curhint all">✓ Tudo pronto · <kbd>Espaço</kbd> conclui e vai ao próximo</div>`:`<div class="curhint"><kbd>Espaço</kbd> marca: <b>${esc(o.items[nxt].from?fullName(o.items[nxt]):o.items[nxt].nome)}</b></div>`):"";
   return `<article class="card ${t.cls}${o.status==="preparando"?" prep-on":""}${isCur?" cur":""}" data-card="${o.id}">
     <div class="ch" data-act="focus" data-o="${o.id}"><span class="num">#${o.n}</span>
       <div class="due">${hhmm(o.dueAt)}<small class="${t.cls}">${o.asap&&o.status!=="pronto"?"assim que possível · ":""}${t.txt}${o.horarioCliente?` · cliente pediu ${esc(clientTime(o.horarioCliente))}`:""}</small></div>
-      <div class="tags">${totPcs?`<span class="tag tp">${pcTxt(totPcs)}</span>`:""}${isCur?'<span class="tag or">Agora</span>':""}${isNew?'<span class="tag or">Novo</span>':""}${o.status==="preparando"?'<span class="tag st">Preparando</span>':""}<span class="tag">${esc(o.modo)}</span></div></div>
+      <div class="tags">${o.pago?'<span class="tag pg">✓ Pago</span>':""}${totPcs?`<span class="tag tp">${pcTxt(totPcs)}</span>`:""}${isCur?'<span class="tag or">Agora</span>':""}${isNew?'<span class="tag or">Novo</span>':""}${o.status==="preparando"?'<span class="tag st">Preparando</span>':""}<span class="tag">${esc(o.modo)}</span></div></div>
     ${info}<div class="items">${items}</div>${hint}${obs}<div class="acts">${acts}</div></article>`;
 }
 function mini(o){
@@ -1544,7 +1548,7 @@ function renderPick(){
   const fresh=list.filter(o=>!pickSeen.has(o.id)); fresh.forEach(o=>pickSeen.add(o.id));
   const html=list.length?`<h2>📦 Pronto, aguardando retirada ou entrega <i>${list.length}</i></h2>`+list.map(o=>{
     const en=o.modo==="Entrega";
-    return `<div class="pk"><span class="pn">#${o.n}</span><div class="pm"><b>${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span><span class="ps" data-since="${o.doneAt||0}">pronto ${waitTxt(o.doneAt||0)}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}${o.mapa?` · <a href="${esc(o.mapa)}" target="_blank" rel="noopener">mapa</a>`:""}`:""}${o.pagamento||o.total?`<br>💳 ${esc(o.pagamento||"—")}${o.total?" · R$ "+esc(o.total):""}`:""}</div><button class="btn" data-act="hand" data-o="${o.id}">${en?"Entregue":"Retirado"} ✓</button></div>`;
+    return `<div class="pk"><span class="pn">#${o.n}</span><div class="pm"><b>${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span><span class="ps" data-since="${o.doneAt||0}">pronto ${waitTxt(o.doneAt||0)}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}${o.mapa?` · <a href="${esc(o.mapa)}" target="_blank" rel="noopener">mapa</a>`:""}`:""}${o.pagamento||o.total?`<br>💳 ${esc(o.pagamento||"—")}${o.total?" · R$ "+esc(o.total):""}${o.pago?' · <span class="pgok">✓ PAGO</span>':" · <b>cobrar</b>"}`:""}</div><button class="btn" data-act="hand" data-o="${o.id}">${en?"Entregue":"Retirado"} ✓</button></div>`;
   }).join(""):"";
   if(html!==pickHtml){ pickHtml=html; el.innerHTML=html; el.classList.toggle("hide",!html) }
   /* aviso só para pedido que ficou pronto agora (não para os que já estavam prontos ao abrir a página) */
@@ -1561,7 +1565,7 @@ function renderSched(){
     const os=days[k];
     return `<div class="sdh">${esc(dayShort(os[0].dueAt))} · ${rel(os[0].dueAt)}</div>`+os.map(o=>{
       const en=o.modo==="Entrega", its=o.items.slice(0,4).map(i=>i.q+"× "+esc(fullName(i))).join(" · ")+(o.items.length>4?` · +${o.items.length-4}`:"");
-      return `<div class="sk"><div class="sd"><b>${hhmm(o.dueAt)}</b><small>${esc(dayShort(o.dueAt))}</small></div><div class="sm"><b>#${o.n} ${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span>${o.total?`<span>${esc(o.total)}</span> · `:""}<span>${esc(o.pagamento||"")}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}`:""}<br><span class="si">${its}</span></div><div class="sb"><button class="btn" data-act="schgo" data-o="${esc(o.id)}">Trazer para a fila</button><button class="btn sec" data-act="edit" data-o="${esc(o.id)}">Alterar</button><button class="btn ghost" data-act="del" data-o="${esc(o.id)}">Remover</button></div></div>`;
+      return `<div class="sk"><div class="sd"><b>${hhmm(o.dueAt)}</b><small>${esc(dayShort(o.dueAt))}</small></div><div class="sm"><b>#${o.n} ${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span>${o.total?`<span>${esc(o.total)}</span> · `:""}<span>${esc(o.pagamento||"")}</span>${o.pago?' <span class="pgok">✓ PAGO</span>':""}${en&&o.endereco?`<br>📍 ${esc(o.endereco)}`:""}<br><span class="si">${its}</span></div><div class="sb"><button class="btn" data-act="schgo" data-o="${esc(o.id)}">Trazer para a fila</button><button class="btn ${o.pago?"sec":"ghost"}" data-act="paid" data-o="${esc(o.id)}">${o.pago?"✓ Pago":"💰 Marcar pago"}</button><button class="btn sec" data-act="edit" data-o="${esc(o.id)}">Alterar</button><button class="btn ghost" data-act="del" data-o="${esc(o.id)}">Remover</button></div></div>`;
     }).join("");
   }).join(""):"";
   if(html!==schHtml){ schHtml=html; el.innerHTML=html; el.classList.toggle("hide",!html) }
@@ -1640,8 +1644,8 @@ function viewCard(o){
     <div class="steps">${steps}</div>
     <div><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="vl">${esc(itens)}${o.obs?`<br><b style="color:var(--orange)">Obs.:</b> ${esc(o.obs)}`:""}</div>
-    <div class="vp"><span>Pagamento: <b>${esc(o.pagamento||"—")}</b></span><span>${d} de ${n} itens · Total <b>${o.total?"R$ "+esc(o.total):"—"}</b></span></div>
-    <div class="vact">${done?"":`<button class="btn sec" data-act="edit" data-o="${esc(o.id)}">✏️ Alterar horário</button>`}<button class="btn ghost" data-act="del" data-o="${esc(o.id)}">🗑 Excluir</button></div>
+    <div class="vp"><span>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pago?' <span class="pgok">✓ PAGO</span>':""}</span><span>${d} de ${n} itens · Total <b>${o.total?"R$ "+esc(o.total):"—"}</b></span></div>
+    <div class="vact"><button class="btn ${o.pago?"sec":"ghost"}" data-act="paid" data-o="${esc(o.id)}">${o.pago?"✓ Pago · desfazer":"💰 Marcar pago"}</button>${done?"":`<button class="btn sec" data-act="edit" data-o="${esc(o.id)}">✏️ Alterar horário</button>`}<button class="btn ghost" data-act="del" data-o="${esc(o.id)}">🗑 Excluir</button></div>
   </article>`;
 }
 function viewPanel(act,dn){
@@ -1866,8 +1870,8 @@ function anaCsv(){
 function histCsv(){
   const rows=histFiltered(); if(!rows.length){ toast("Nada para baixar neste período"); return }
   const q=v=>{ v=String(v??""); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"' };
-  const head=["Data","Hora","Pedido","Cliente","Tipo","Endereço","Pagamento","Total (R$)","Situação","Itens","Observação"];
-  const lines=rows.map(o=>{const d=new Date(o.createdAt||0); return [d.toLocaleDateString("pt-BR"),hhmm(o.createdAt||0),o.n,o.cliente,o.modo,o.endereco,o.pagamento,o.total,o.status==="pronto"?"pronto":"em andamento",(o.items||[]).filter(i=>!i.from).map(i=>i.q+"x "+fullName(i)).concat([...new Set((o.items||[]).filter(i=>i.from).map(i=>i.from+(i.fq>1?" x"+i.fq:"")))]).join("; "),o.obs].map(q).join(";")});
+  const head=["Data","Hora","Pedido","Cliente","Tipo","Endereço","Pagamento","Pago","Total (R$)","Situação","Itens","Observação"];
+  const lines=rows.map(o=>{const d=new Date(o.createdAt||0); return [d.toLocaleDateString("pt-BR"),hhmm(o.createdAt||0),o.n,o.cliente,o.modo,o.endereco,o.pagamento,o.pago?"sim":"não",o.total,o.status==="pronto"?"pronto":"em andamento",(o.items||[]).filter(i=>!i.from).map(i=>i.q+"x "+fullName(i)).concat([...new Set((o.items||[]).filter(i=>i.from).map(i=>i.from+(i.fq>1?" x"+i.fq:"")))]).join("; "),o.obs].map(q).join(";")});
   const blob=new Blob(["\ufeff"+[head.map(q).join(";")].concat(lines).join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="pedidos-marcio-sushi-"+dayKey(Date.now())+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
