@@ -587,7 +587,7 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
   <h3 id="mT"></h3><p id="mP"></p>
   <label class="mchk hide" id="mC"><input type="checkbox" id="mCk"><span id="mCt"></span></label>
   <input id="mType" class="hide" autocomplete="off" autocapitalize="characters">
-  <div class="medit hide" id="mEd"><label>Dia<input type="date" id="mDate"></label><label>Horário<input type="time" id="mTime"></label><label class="full">Total do pedido (R$)<input id="mTot" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label class="full">Motivo do ajuste (opcional)<input id="mWhy" maxlength="80" autocomplete="off" placeholder="Ex.: cliente usou o cardápio antigo"></label></div>
+  <div class="medit hide" id="mEd"><label>Dia<input type="date" id="mDate"></label><label>Horário<input type="time" id="mTime"></label><label class="full">Total do pedido (R$)<input id="mTot" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label class="full">Motivo do ajuste (opcional)<input id="mWhy" maxlength="80" autocomplete="off" placeholder="Ex.: cortesia, cardápio antigo"></label></div>
   <div class="mbtn"><button class="btn ghost" id="mNo">Cancelar</button><button class="btn danger" id="mYes">Excluir</button></div>
 </div></div>
 
@@ -1309,7 +1309,7 @@ function ticket(o,rec){
   return `<article class="card ${t.cls}${o.status==="preparando"?" prep-on":""}${isCur?" cur":""}" data-card="${o.id}">
     <div class="ch" data-act="focus" data-o="${o.id}"><span class="num">#${o.n}</span>
       <div class="due">${hhmm(o.dueAt)}<small class="${t.cls}">${o.asap&&o.status!=="pronto"?"assim que possível · ":""}${t.txt}${o.horarioCliente?` · cliente pediu ${esc(clientTime(o.horarioCliente))}`:""}</small></div>
-      <div class="tags">${o.pago?'<span class="tag pg">✓ Pago</span>':""}${totPcs?`<span class="tag tp">${pcTxt(totPcs)}</span>`:""}${isCur?'<span class="tag or">Agora</span>':""}${isNew?'<span class="tag or">Novo</span>':""}${o.status==="preparando"?'<span class="tag st">Preparando</span>':""}<span class="tag">${esc(o.modo)}</span></div></div>
+      <div class="tags">${o.total&&money(o.total)===0?'<span class="tag or">🎁 Cortesia</span>':""}${o.pago?'<span class="tag pg">✓ Pago</span>':""}${totPcs?`<span class="tag tp">${pcTxt(totPcs)}</span>`:""}${isCur?'<span class="tag or">Agora</span>':""}${isNew?'<span class="tag or">Novo</span>':""}${o.status==="preparando"?'<span class="tag st">Preparando</span>':""}<span class="tag">${esc(o.modo)}</span></div></div>
     ${info}<div class="items">${items}</div>${hint}${obs}<div class="acts">${acts}</div>${acts2?`<div class="acts acts2">${acts2}</div>`:""}</article>`;
 }
 function mini(o){
@@ -1837,7 +1837,8 @@ function cxData(){
   const exp=CX.exp.filter(x=>x.data>=k0&&x.data<=k1);
   return {
     paid:all.filter(o=>o.pago&&o.pago>=from&&o.pago<to).sort((a,b)=>b.pago-a.pago),
-    open:all.filter(o=>!o.pago&&o.items&&o.items.length&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),
+    open:all.filter(o=>!o.pago&&cxVal(o)>0&&o.items&&o.items.length&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),
+    cort:all.filter(o=>o.items&&o.items.length&&o.total&&cxVal(o)===0&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))),
     ins:exp.filter(x=>x.tipo==="entrada"), outs:exp.filter(x=>x.tipo!=="entrada")
   };
 }
@@ -1854,6 +1855,7 @@ function cxRender(){
     if(inA) pay["Avulsas"]=inA;
     h=`<div class="hsum cxs"><div><b class="in">${cxMoney(IN)}</b><span>entradas · ${D.paid.length} ${D.paid.length===1?"pedido":"pedidos"}</span></div><div><b class="out">${cxMoney(OUT)}</b><span>saídas (compras)</span></div><div><b class="${SAL<0?"out":"in"}">${cxMoney(SAL)}</b><span>saldo do período</span></div>${OP?`<div><b>${cxMoney(OP)}</b><span>a receber · ${D.open.length}</span></div>`:""}</div>`;
     if(Object.keys(pay).length) h+=`<p class="hmsg">Recebido por forma de pagamento: ${Object.keys(pay).map(k=>`<b>${esc(k)}</b> ${cxMoney(pay[k])}`).join(" · ")}</p>`;
+    if(D.cort.length) h+=`<p class="hmsg">🎁 Cortesias no período: <b>${D.cort.length}</b> · ${D.cort.map(o=>`#${o.n} ${esc(o.cliente||"")}${o.totalOriginal?` (valor de tabela R$ ${esc(o.totalOriginal)})`:""}`).join(" · ")}</p>`;
     // --- entradas
     const E=[]; D.paid.forEach(o=>E.push({k:dayKey(o.pago),t:o.pago,v:cxVal(o),h:`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(o.pago)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.modo||"")} · ${esc(o.pagamento||"—")}</span><span class="v in">${cxMoney(cxVal(o))}</span></div><div class="cxit">${esc(cxItems(o))}</div>${o.modo==="Entrega"&&o.endereco?`<div class="cxit">📍 ${esc(o.endereco)}</div>`:""}${o.totalOriginal?`<div class="cxit" style="color:var(--warn)">Valor ajustado: era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""}</div>`:""}</div>`}));
     D.ins.forEach(x=>E.push({k:x.data,t:x.criado||0,v:x.vc,h:`<div class="cxrow"><div class="l1"><span class="ht">avulsa</span><b>${esc(x.desc||"Entrada")}</b>${x.forn?`<span class="hm">${esc(x.forn)}</span>`:""}<span class="v in">${cxMoney(x.vc)}</span><button class="btn ghost cxdel" data-cx="del" data-id="${esc(x.id)}" aria-label="Excluir lançamento">🗑</button></div>${x.nota?`<div class="cxit">${esc(x.nota)}</div>`:""}</div>`}));
@@ -2145,7 +2147,7 @@ function askConfirm(o){
     setTimeout(()=>{ (o.word?ty:$("#mNo")).focus() },30);
     ty.oninput=()=>{ yes.disabled=o.word&&ty.value.trim().toUpperCase()!==o.word };
     yes.onclick=()=>{ if(!mdlRes) return;
-      if(o.edit){ const d=$("#mDate").value, t=$("#mTime").value; if(!d||!t){ toast("Escolha o dia e o horário."); return } const tt=$("#mTot").value.trim(); if(tt&&!(money(tt)>0)){ toast("Valor inválido. Use por exemplo 189,90."); return } mdlRes({ok:true,date:d,time:t,total:tt,why:$("#mWhy").value.trim()}); return }
+      if(o.edit){ const d=$("#mDate").value, t=$("#mTime").value; if(!d||!t){ toast("Escolha o dia e o horário."); return } const tt=$("#mTot").value.trim(); if(tt&&!/^(?:R\$\s*)?\d[\d.,]*$/.test(tt)){ toast("Valor inválido. Use por exemplo 189,90 (ou 0 para cortesia)."); return } mdlRes({ok:true,date:d,time:t,total:tt,why:$("#mWhy").value.trim()}); return }
       mdlRes({ok:true,check:ck.checked}) };
   });
 }
@@ -2177,7 +2179,7 @@ async function editOrder(id){
   const fmt=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
   const baseTot=o.totalOriginal||o.total||"", novoV=r.total?money(r.total):money(o.total), mudouV=!!r.total&&Math.round(novoV*100)!==Math.round(money(o.total)*100);
   let vp={};
-  if(mudouV){ if(baseTot&&Math.round(novoV*100)===Math.round(money(baseTot)*100)) vp={total:baseTot,totalOriginal:null,ajuste:null}; else vp={total:fmt(novoV),totalOriginal:baseTot||null,ajuste:r.why||o.ajuste||"Valor ajustado"} }
+  if(mudouV){ if(baseTot&&Math.round(novoV*100)===Math.round(money(baseTot)*100)) vp={total:baseTot,totalOriginal:null,ajuste:null}; else vp={total:fmt(novoV),totalOriginal:baseTot||null,ajuste:r.why||o.ajuste||(novoV===0?"Cortesia":"Valor ajustado")} }
   else if(o.totalOriginal&&r.why!==(o.ajuste||"")) vp={ajuste:r.why||"Valor ajustado"};
   const mudouH=+nd!==o.dueAt;
   patch(id,x=>({dueAt:+nd,asap:mudouH?false:x.asap,horario:mudouH?horario:x.horario,horarioCliente:x.horarioCliente||x.horario||"",liberado:mudouH?false:x.liberado,...vp}));
