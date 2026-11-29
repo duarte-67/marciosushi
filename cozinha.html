@@ -1838,9 +1838,16 @@ function cxData(){
   return {
     paid:all.filter(o=>o.pago&&o.pago>=from&&o.pago<to).sort((a,b)=>b.pago-a.pago),
     open:all.filter(o=>!o.pago&&cxVal(o)>0&&o.items&&o.items.length&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),
+    prod:all.filter(o=>o.items&&o.items.length&&(o.dueAt||o.createdAt)>=from&&(o.dueAt||o.createdAt)<to),
     cort:all.filter(o=>o.items&&o.items.length&&o.total&&cxVal(o)===0&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))),
     ins:exp.filter(x=>x.tipo==="entrada"), outs:exp.filter(x=>x.tipo!=="entrada")
   };
+}
+function cxProd(list){
+  const agg={}; let pend=0,pendP=0;
+  list.forEach(o=>o.items.forEach(it=>{ if(!it.done){ pend+=it.q; pendP+=pcsOf(it); return } const k=it.cat+"|"+it.nome+"|"+it.un, a=(agg[k]=agg[k]||{cat:it.cat,nome:it.nome,un:it.un,q:0,p:0}); a.q+=it.q; a.p+=pcsOf(it) }));
+  const L=Object.values(agg), by={}; L.forEach(x=>(by[x.cat]=by[x.cat]||[]).push(x));
+  return {by,cats:Object.keys(by).sort((a,b)=>catOrder(a)-catOrder(b)),q:L.reduce((a,x)=>a+x.q,0),p:L.reduce((a,x)=>a+x.p,0),pend,pendP};
 }
 function cxRender(){
   const out=$("#cxOut"); if(!out) return;
@@ -1849,13 +1856,15 @@ function cxRender(){
   if(CX.loading) h='<p class="hmsg">Carregando…</p>';
   else if(CX.err) h=`<p class="hmsg err">${esc(CX.err)}</p>`;
   else{
-    const D=cxData();
+    const D=cxData(), PR=cxProd(D.prod);
     const inO=D.paid.reduce((a,o)=>a+cxVal(o),0), inA=D.ins.reduce((a,x)=>a+x.vc,0), IN=inO+inA, OUT=D.outs.reduce((a,x)=>a+x.vc,0), OP=D.open.reduce((a,o)=>a+cxVal(o),0), SAL=IN-OUT;
     const pay={}; D.paid.forEach(o=>{ const n=norm(o.pagamento||""), k=n.includes("pix")?"Pix":n.includes("cart")?"Cartão":n.includes("dinh")?"Dinheiro":"Outros"; pay[k]=(pay[k]||0)+cxVal(o) });
     if(inA) pay["Avulsas"]=inA;
-    h=`<div class="hsum cxs"><div><b class="in">${cxMoney(IN)}</b><span>entradas · ${D.paid.length} ${D.paid.length===1?"pedido":"pedidos"}</span></div><div><b class="out">${cxMoney(OUT)}</b><span>saídas (compras)</span></div><div><b class="${SAL<0?"out":"in"}">${cxMoney(SAL)}</b><span>saldo do período</span></div>${OP?`<div><b>${cxMoney(OP)}</b><span>a receber · ${D.open.length}</span></div>`:""}</div>`;
+    h=`<div class="hsum cxs"><div><b class="in">${cxMoney(IN)}</b><span>entradas · ${D.paid.length} ${D.paid.length===1?"pedido":"pedidos"}</span></div><div><b class="out">${cxMoney(OUT)}</b><span>saídas (compras)</span></div><div><b class="${SAL<0?"out":"in"}">${cxMoney(SAL)}</b><span>saldo do período</span></div>${PR.p?`<div><b>${PR.p}</b><span>peças produzidas</span></div>`:""}${OP?`<div><b>${cxMoney(OP)}</b><span>a receber · ${D.open.length}</span></div>`:""}</div>`;
     if(Object.keys(pay).length) h+=`<p class="hmsg">Recebido por forma de pagamento: ${Object.keys(pay).map(k=>`<b>${esc(k)}</b> ${cxMoney(pay[k])}`).join(" · ")}</p>`;
     if(D.cort.length) h+=`<p class="hmsg">🎁 Cortesias no período: <b>${D.cort.length}</b> · ${D.cort.map(o=>`#${o.n} ${esc(o.cliente||"")}${o.totalOriginal?` (valor de tabela R$ ${esc(o.totalOriginal)})`:""}`).join(" · ")}</p>`;
+    h+=PR.q?`<h3 class="cxh">🍣 Produzido no período <small>${PR.q} ${PR.q===1?"item":"itens"}${PR.p?" · "+pcTxt(PR.p):""}</small></h3>`+PR.cats.map(c=>{ const tp=PR.by[c].reduce((a,x)=>a+x.p,0); return `<div class="hday"><h4>${esc(c)}<span>${tp?pcTxt(tp):""}</span></h4>`+PR.by[c].sort((a,b)=>b.q-a.q).map(x=>`<div class="cxrow"><div class="l1"><b>${x.q}×</b><span>${esc(x.nome)}${x.un?` <span class="hm">(${esc(x.un)})</span>`:""}</span>${x.p?`<span class="v">${pcTxt(x.p)}</span>`:""}</div></div>`).join("")+`</div>` }).join(""):`<h3 class="cxh">🍣 Produzido no período</h3><p class="hmsg">Nada marcado como feito neste período.</p>`;
+    if(PR.pend) h+=`<p class="hmsg">Ainda por fazer nos pedidos deste período: <b>${PR.pend}</b> ${PR.pend===1?"item":"itens"}${PR.pendP?" · "+pcTxt(PR.pendP):""}</p>`;
     // --- entradas
     const E=[]; D.paid.forEach(o=>E.push({k:dayKey(o.pago),t:o.pago,v:cxVal(o),h:`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(o.pago)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.modo||"")} · ${esc(o.pagamento||"—")}</span><span class="v in">${cxMoney(cxVal(o))}</span></div><div class="cxit">${esc(cxItems(o))}</div>${o.modo==="Entrega"&&o.endereco?`<div class="cxit">📍 ${esc(o.endereco)}</div>`:""}${o.totalOriginal?`<div class="cxit" style="color:var(--warn)">Valor ajustado: era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""}</div>`:""}</div>`}));
     D.ins.forEach(x=>E.push({k:x.data,t:x.criado||0,v:x.vc,h:`<div class="cxrow"><div class="l1"><span class="ht">avulsa</span><b>${esc(x.desc||"Entrada")}</b>${x.forn?`<span class="hm">${esc(x.forn)}</span>`:""}<span class="v in">${cxMoney(x.vc)}</span><button class="btn ghost cxdel" data-cx="del" data-id="${esc(x.id)}" aria-label="Excluir lançamento">🗑</button></div>${x.nota?`<div class="cxit">${esc(x.nota)}</div>`:""}</div>`}));
