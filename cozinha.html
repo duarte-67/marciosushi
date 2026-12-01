@@ -762,7 +762,7 @@ const PREP={
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 /*PRECOS_INI*/
 const TAXA_ENTREGA=10, CIDADE_TAXA="Fátima do Sul";
-const PRECOS_RAW=[["Combo 1","",142],["Combo 2","",183],["Combo 3","",222],["Combo 4","",230],["Combo 5","",296],["Uramaki Filadélfia","5 un",22],["Uramaki Salmão Grelhado com Kani","5 un",21],["Uramaki Salmão Grelhado","5 un",22],["Uramaki Croc","5 un",21],["Uramaki Salmão com Pepino","5 un",21],["Uramaki Califórnia","5 un",19],["Uramaki Alcapone","5 un",19],["Uramaki Filadélfia Especial","5 un",26],["Uramaki Filadélfia Batidinho","5 un",24],["Uramaki Salmão Grelhado Especial","5 un",24],["Uramaki Croc Especial","5 un",24],["Uramaki Califórnia Especial","5 un",20],["Uramaki Alcapone Especial","5 un",20],["Hossomaki Salmão","5 un",21],["Hossomaki Salmão Filadélfia","5 un",21],["Hossomaki Salmão Grelhado","5 un",19],["Hossomaki Grelhado + Kani","5 un",19],["Hossomaki Kani","5 un",18],["Hossomaki Pepino","5 un",18],["Hot Roll Filadélfia","5 un",21],["Hot Roll Salmão + Kani","5 un",21],["Hot Roll Geleia de Pimenta","5 un",24],["Hot Roll Salmão Batidinho","5 un",24],["Hot Roll Salmão Grelhado","5 un",24],["Hot Roll Couve Crispy","5 un",23],["Joy Salmão","1 un",7],["Joy Salmão Maçaricado + Geleia de Pimenta","1 un",8],["Joy Salmão + Brie","1 un",9],["Joy Salmão + Amêndoa","1 un",7],["Joy Salmão + Couve Crispy","1 un",6],["Joy Salmão Maçaricado + Pimenta Biquinho","1 un",6],["Joy Salmão Maçaricado + Couve Crispy","1 un",6],["Niguiri Salmão","1 un",7],["Niguiri Salmão Maçaricado Caramelizado + Cream Cheese","1 un",8],["Temaki Salmão Cru","1 un",38],["Temaki Salmão Grelhado","1 un",38],["Temaki Hot Temaki","1 un",45],["Sashimi 5 fatias de salmão","",38],["Sashimi 10 fatias de salmão","",72]];
+const PRECOS_RAW=[["Combo 1","",142],["Combo 2","",183],["Combo 3","",222],["Combo 4","",230],["Combo 5","",296],["Combo 6","",190],["Uramaki Filadélfia","5 un",22],["Uramaki Salmão Grelhado com Kani","5 un",21],["Uramaki Salmão Grelhado","5 un",22],["Uramaki Croc","5 un",21],["Uramaki Salmão com Pepino","5 un",21],["Uramaki Califórnia","5 un",19],["Uramaki Alcapone","5 un",19],["Uramaki Filadélfia Especial","5 un",26],["Uramaki Filadélfia Batidinho","5 un",24],["Uramaki Salmão Grelhado Especial","5 un",24],["Uramaki Croc Especial","5 un",24],["Uramaki Califórnia Especial","5 un",20],["Uramaki Alcapone Especial","5 un",20],["Hossomaki Salmão","5 un",21],["Hossomaki Salmão Filadélfia","5 un",21],["Hossomaki Salmão Grelhado","5 un",19],["Hossomaki Grelhado + Kani","5 un",19],["Hossomaki Kani","5 un",18],["Hossomaki Pepino","5 un",18],["Hot Roll Filadélfia","5 un",21],["Hot Roll Salmão + Kani","5 un",21],["Hot Roll Geleia de Pimenta","5 un",24],["Hot Roll Salmão Batidinho","5 un",24],["Hot Roll Salmão Grelhado","5 un",24],["Hot Roll Couve Crispy","5 un",23],["Joy Salmão","1 un",7],["Joy Salmão Maçaricado + Geleia de Pimenta","1 un",8],["Joy Salmão + Brie","1 un",9],["Joy Salmão + Amêndoa","1 un",7],["Joy Salmão + Couve Crispy","1 un",6],["Joy Salmão Maçaricado + Pimenta Biquinho","1 un",6],["Joy Salmão Maçaricado + Couve Crispy","1 un",6],["Niguiri Salmão","1 un",7],["Niguiri Salmão Maçaricado Caramelizado + Cream Cheese","1 un",8],["Temaki Salmão Cru","1 un",38],["Temaki Salmão Grelhado","1 un",38],["Temaki Hot Temaki","1 un",45],["Sashimi 5 fatias de salmão","",38],["Sashimi 10 fatias de salmão","",72]];
 /*PRECOS_FIM*/
 function kindsOf(it){
   const n=norm(it.nome), k=[];
@@ -973,7 +973,8 @@ const COMBOS={
  "Combo 2":[[1,"Uramaki Salmão Grelhado","5 un"],[1,"Uramaki Grelhado + Pimenta Biquinho","5 un"],[2,"Uramaki Filadélfia Batidinho","5 un"],[1,"Hot Roll Filadélfia","5 un"],[1,"Hot Roll Geleia de Pimenta","5 un"],[2,"Uramaki Filadélfia","5 un"]],
  "Combo 3":[[1,"Hossomaki Salmão","5 un"],[1,"Sashimi 5 fatias de salmão",""],[5,"Joy Salmão + Brie","1 un"],[5,"Joy Salmão Tradicional","1 un"],[5,"Joy Salmão + Amêndoa","1 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
  "Combo 4":[[2,"Uramaki Salmão Grelhado Especial","5 un"],[2,"Uramaki Filadélfia","5 un"],[2,"Hot Roll Filadélfia","5 un"],[1,"Hot Roll Salmão Grelhado","5 un"],[1,"Hot Roll Salmão Batidinho","5 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
- "Combo 5":[[12,"Joy Salmão Tradicional","1 un"],[12,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"],[2,"Uramaki Filadélfia","5 un"],[1,"Sashimi 10 fatias de salmão",""]]
+ "Combo 5":[[12,"Joy Salmão Tradicional","1 un"],[12,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"],[2,"Uramaki Filadélfia","5 un"],[1,"Sashimi 10 fatias de salmão",""]],
+ "Combo 6":[[2,"Uramaki Filadélfia","5 un"],[2,"Hot Roll Filadélfia","5 un"],[4,"Joy Salmão","1 un"],[2,"Temaki Salmão Cru","1 un"]]
 };
 function mkItem(q,nome,un,from,fq){
   let cat="Outros", disp=nome;
@@ -1945,7 +1946,7 @@ function cxInit(){
 }
 cxInit();
 /* ---------- combos: preço e desconto (banco: catalogo/combos; a página de pedidos lê esse documento) ---------- */
-const CB_BASE={"Combo 1":142,"Combo 2":183,"Combo 3":222,"Combo 4":230,"Combo 5":296};
+const CB_BASE={"Combo 1":142,"Combo 2":183,"Combo 3":222,"Combo 4":230,"Combo 5":296,"Combo 6":190};
 const CB={pub:null,work:null,err:"",loaded:false};
 const r2=v=>Math.round(v*100)/100;
 const cbNum=t=>{const v=parseFloat(String(t).replace(/\./g,m=>"").replace(",","."));return isNaN(v)?0:v};
