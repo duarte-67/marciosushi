@@ -184,6 +184,7 @@ footer strong{color:var(--coal)}
 .li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
 .li .n{font-weight:600;font-size:15px}
 .li .u{font-size:12px;color:var(--muted)}
+.li .pcs{font-size:13px;color:var(--coal);margin-top:3px}.li .pcs b{color:var(--orange)}
 .li .t{font-family:var(--serif);font-weight:600;text-align:right}
 .li .step{grid-column:2;justify-self:end;transform:scale(.88);transform-origin:right}
 .empty{padding:30px 0;text-align:center;color:var(--muted)}
@@ -342,6 +343,7 @@ textarea{resize:none;min-height:68px}
       <div id="lines"></div>
 
       <div class="sum">
+        <div id="sPcRow"><span>Total de peças</span><span id="sPc" style="color:var(--coal);font-weight:700"></span></div>
         <div><span>Subtotal</span><span id="sSub"></span></div>
         <div id="sDelRow"><span>Taxa de entrega</span><span id="sDel"></span></div>
         <div class="tot"><span id="sTotL">Total</span><span id="sTot"></span></div>
@@ -458,6 +460,20 @@ MENU.forEach(s=>s.itens.forEach((it,i)=>{
 }));
 
 const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+/* quantas peças (ou fatias) vem em cada item: "5 un" → 5, combo → "30 peças", sashimi → "5 fatias" */
+function perItem(it){
+  let m;
+  if(it.comp && (m=(it.desc||"").match(/(\d+)\s*peças/))) return {per:+m[1],w:"peça"};
+  if((m=(it.un||"").match(/^(\d+)\s*un/i))) return {per:+m[1],w:"peça"};
+  if((m=(it.nome||"").match(/^(\d+)\s*fatias/i))) return {per:+m[1],w:"fatia"};
+  return null;
+}
+const plural=(n,w)=>n+" "+(n===1?w:w==="peça"?"peças":"fatias");
+function pecasItem(it,q){ const p=perItem(it); return p?{n:p.per*q,per:p.per,w:p.w}:null }
+function pecasTotal(ids){
+  let pc=0, ft=0; ids.forEach(id=>{ const p=pecasItem(ITEMS[id],cart[id]); if(p){ if(p.w==="fatia") ft+=p.n; else pc+=p.n } });
+  return [pc?plural(pc,"peça"):"", ft?plural(ft,"fatia"):""].filter(Boolean).join(" + ");
+}
 const $ = s => document.querySelector(s);
 /* ---------- memória do cliente: cookie (com localStorage de reserva) ---------- */
 const cookieSet=(k,v,days)=>{ try{ document.cookie=k+"="+encodeURIComponent(v)+"; max-age="+Math.round(days*86400)+"; path=/; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"") }catch(e){} };
@@ -593,7 +609,7 @@ function renderSheet(ids, sub){
   lines.innerHTML = ids.map(id=>{
     const it=ITEMS[id], q=cart[id];
     return `<div class="li">
-      <div><div class="n">${it.nome}</div><div class="u">${it.sec}${it.un?" · "+it.un:""} · ${brl(unit(it))}</div></div>
+      <div><div class="n">${it.nome}</div><div class="u">${it.sec}${it.un?" · "+it.un:""} · ${brl(unit(it))}</div>${(()=>{const p=pecasItem(it,q);return p?`<div class="pcs">🍣 ${q>1?q+" × "+p.per+" = ":""}<b>${plural(p.n,p.w)}</b></div>`:""})()}</div>
       <div class="t">${brl(q*unit(it))}</div>
       <div class="step"><button data-a="dec" data-id="${id}" aria-label="Remover">−</button><span>${q}</span><button data-a="inc" data-id="${id}" aria-label="Adicionar mais">+</button></div>
     </div>`;
@@ -602,6 +618,7 @@ function renderSheet(ids, sub){
   $("#endBox").style.display = ent ? "" : "none";
   $("#sDelRow").style.display = ent ? "" : "none";
   const del = feeNow(), comb = aCombinar();
+  { const pt=pecasTotal(ids); $("#sPc").textContent=pt; $("#sPcRow").style.display=pt?"":"none"; }
   $("#sSub").textContent = brl(sub);
   $("#sDel").textContent = comb ? "A combinar" : brl(del);
   $("#sTotL").textContent = comb ? "Total (sem o frete)" : "Total";
@@ -619,6 +636,7 @@ const MSG = {
   item:      (q,nome,un,total) => `${q}x ${nome}${un?" ("+un+")":""} — ${total}`,
   entrega:   "Entrega",
   total:     "*Total:*",
+  pecas:     "*Total de peças:*",
   nome:      "*Nome:*",
   endereco:  "*Endereço:*",
   retirada:  "*Retirada no local*",
@@ -637,9 +655,11 @@ function message(ids, sub, del){
   ids.forEach(id=>{
     const it=ITEMS[id], q=cart[id];
     L.push(MSG.item(q, (it.pre?it.pre+" ":"")+it.nome, it.un, brl(q*unit(it))));
+    { const p=pecasItem(it,q); if(p) L.push(`   ↳ ${q>1?q+" × "+p.per+" = ":""}${plural(p.n,p.w)}`); }
     if(it.comp) it.comp.forEach(c=>L.push("   ↳ "+c));
     if(it.pct && unit(it)!==it.orig) L.push(`   ↳ Desconto de ${it.pct}% no Pix/dinheiro aplicado (de ${brl(q*it.orig)})`);
   });
+  { const pt=pecasTotal(ids); if(pt) L.push("", `${MSG.pecas} ${pt}`); }
   L.push("");
   if(aCombinar()){ L.push(`${MSG.entrega}: a combinar (Mais Delivery)`); L.push(`${MSG.total} ${brl(sub)} + frete`, ""); }
   else { if(modo()==="Entrega") L.push(`${MSG.entrega}: ${brl(del)}`); L.push(`${MSG.total} ${brl(sub+del)}`, ""); }
