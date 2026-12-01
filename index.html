@@ -214,6 +214,8 @@ input[type=text]:focus,input[type=time]:focus,textarea:focus{outline:none;border
 .wf>span{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 5px 3px}
 .wf select{width:100%;font:inherit;font-size:16px;padding:13px 12px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--coal);appearance:auto}
 .wf select:focus{outline:none;border-color:var(--orange)}
+.hm{display:flex;align-items:center;gap:6px}.hm select{flex:1;min-width:0;padding:13px 6px;text-align:center;text-align-last:center}.hm b{font-size:18px;color:var(--muted)}
+@media (max-width:400px){.whenrow{grid-template-columns:1fr}}
 textarea{resize:none;min-height:68px}
 .locbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;border-radius:14px;border:1.5px dashed var(--orange);background:rgba(240,90,30,.06);color:var(--burnt);font-weight:700;font-size:15px}
 .locbtn.ok{border-style:solid;background:rgba(40,150,80,.09);border-color:#2f9a58;color:#1f7a42}
@@ -322,7 +324,7 @@ textarea{resize:none;min-height:68px}
       <div id="horBox" style="display:none;margin-top:10px">
         <div class="whenrow">
           <label class="wf"><span>Dia</span><select id="dia" aria-label="Dia desejado"></select></label>
-          <label class="wf"><span>Horário</span><input type="time" id="hora" aria-label="Horário desejado"></label>
+          <div class="wf"><span>Horário</span><div class="hm"><select id="hh" aria-label="Hora"></select><b>:</b><select id="mm" aria-label="Minutos"></select></div><input type="hidden" id="hora"></div>
         </div>
         <p class="note" id="horNote" style="text-align:left;margin-top:8px">Para hoje. Confirmamos a disponibilidade pelo WhatsApp.</p>
       </div>
@@ -691,6 +693,13 @@ function quando(){
   const d=diaSel(); return `${MSG.agendado} ${d.toLocaleDateString("pt-BR",{weekday:"long"})}, ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} às ${h}`;
 }
 buildDias();
+(function buildHora(){
+  const hh=$("#hh"), mm=$("#mm");
+  hh.innerHTML='<option value="">--</option>'+Array.from({length:24},(_,i)=>{const v=String(i).padStart(2,"0");return `<option value="${v}">${v}</option>`}).join("");
+  mm.innerHTML=Array.from({length:12},(_,i)=>{const v=String(i*5).padStart(2,"0");return `<option value="${v}">${v}</option>`}).join("");
+  const sync=()=>{ $("#hora").value = hh.value ? hh.value+":"+mm.value : ""; };
+  hh.addEventListener("change",sync); mm.addEventListener("change",sync);
+})();
 function missing(){
   if(!$("#nome").value.trim()) return "Informe seu nome para continuar.";
   if(modo()==="Entrega" && !$("#end").value.trim()) return "Informe o endereço de entrega.";
@@ -727,7 +736,7 @@ function update(ids, sub, del){
 $("#send").addEventListener("click",e=>{
   const m = missing();
   if(!m){ memSave("ms-rascunho",{cart,obs:$("#obs").value.slice(0,300),t:Date.now(),sent:true},DRAFT_DAYS); histAdd(); }   // pedido enviado: na próxima visita começa um novo
-  if(m){ e.preventDefault(); $("#hint").textContent=m; (!$("#nome").value.trim()?$("#nome"):(modo()==="Entrega"&&!$("#end").value.trim())?$("#end"):$("#hora")).focus(); }
+  if(m){ e.preventDefault(); $("#hint").textContent=m; (!$("#nome").value.trim()?$("#nome"):(modo()==="Entrega"&&!$("#end").value.trim())?$("#end"):$("#hh")).focus(); }
 });
 $("#copy").addEventListener("click",async()=>{
   const ids = Object.keys(cart).filter(k=>cart[k]>0); if(!ids.length) return;
