@@ -438,7 +438,7 @@ body.ks .oi .cd{font-size:38px}
 body.ks .oi .pt{font-size:17px}
 body.ks .oi .pb{height:8px;margin-top:6px}
 #prepView{display:grid;gap:16px;grid-template-columns:1fr;margin-top:16px}
-#prepView .bc.ahead{border-top-color:#2e9d62}#prepView .bc .rl{font-style:normal;font-size:.8em;font-weight:800;color:#1f7a4d;margin-left:6px;white-space:nowrap}#prepView .bsum .bsub{display:block;margin-top:2px;opacity:.75;font-size:12.5px;font-weight:600}
+#prepView .bc.ahead{border-top-color:#2e9d62}#prepView .bc .rl{font-style:normal;font-size:.8em;font-weight:800;color:#1f7a4d;margin-left:6px;white-space:nowrap}#prepView .bsum .bsub{display:block;margin-top:2px;opacity:.75;font-size:12.5px;font-weight:600}#prepView .bsum .bundo{margin-top:8px;padding:8px 14px;font-size:14px}
 @media(min-width:900px){#prepView,.pgrid{max-width:1180px;margin-left:auto;margin-right:auto}}
 .bsum{font-size:14px;color:var(--muted);font-weight:600}
 .bsum .khint{display:block;font-size:12.5px;font-weight:500;margin-top:4px}
@@ -1100,15 +1100,6 @@ function vMark(keys,done){
   const by={}; keys.split(";").forEach(x=>{const [oid,i]=x.split(":"); (by[oid]=by[oid]||[]).push(+i)});
   Object.keys(by).forEach(oid=>patch(oid,x=>({...(done?{status:x.status==="novo"?"preparando":x.status,startedAt:x.startedAt||Date.now()}:{}),items:x.items.map((it,k)=>by[oid].includes(k)?{...it,done}:it)})));
 }
-function keyPrep(e){
-  const k=e.code==="Space"?"space":e.key==="Enter"?"enter":e.key==="Backspace"?"back":null; if(!k) return;
-  e.preventDefault();
-  if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur();
-  if(e.repeat) return;
-  if(k==="space"){ const b=document.querySelector("#prepView .bc:not(.wait) [data-act=vdone]"); if(b) b.click(); else toast("Nada pronto para fazer agora") }
-  else if(k==="enter"){ const b=document.querySelector("#prepView [data-act=finish]"); if(b) b.click() }
-  else { const last=vUndo.pop(); if(last){ vMark(last,false); toast("Desfeito") } }
-}
 function patch(id,fn){
   const o=orders.find(x=>x.id===id); if(!o) return;
   const p=fn(o); orders=orders.map(x=>x.id===id?{...x,...p}:x); persistUpdate(id,p); archive(orders.find(x=>x.id===id)); render();
@@ -1126,7 +1117,8 @@ document.addEventListener("click",e=>{
   else if(a==="sok"){ dueStarts().forEach(g=>g.keys.forEach(k=>ack.add(k))); saveAck(); tickStart(); }
   else if(a==="sago"){ startBeepAt=Date.now()+60000; const t=$("#prepSec"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); }
   else if(a==="unprep"){ const k=b.dataset.k; patch(id,o=>({prep:{...(o.prep||{}),[k]:0},runs:{...(o.runs||{}),[k]:[]}})); }
-  else if(a==="vdone"){ vMark(b.dataset.k,true); vUndo.push(b.dataset.k); if(vUndo.length>30) vUndo.shift(); }
+  else if(a==="vdone"){ vUndo.push(b.dataset.k); if(vUndo.length>30) vUndo.shift(); vMark(b.dataset.k,true); }
+  else if(a==="vundo"){ const last=vUndo.pop(); if(last){ vMark(last,false); toast("Desfeito") } }
   else if(a==="focus"){ focusId=id; render(); }
   else if(a==="start") patch(id,()=>({status:"preparando",startedAt:Date.now()}));
   else if(a==="finish") patch(id,o=>({status:"pronto",doneAt:Date.now(),items:o.items.map(it=>({...it,done:true}))}));
@@ -1196,7 +1188,6 @@ function baseView(act){
     const p=pcsOf(it); g.pcs+=p; g.q+=it.q; v.pcs+=p; v.q+=it.q; v.parts.push({o,q:it.q,from:it.from}); v.keys.push(o.id+":"+i);
   }));
   Object.values(B).forEach(g=>{ g.vs=Object.values(g.vars).sort((a,b)=>a.tier-b.tier||(a.wait.length>0)-(b.wait.length>0)||b.q-a.q); g.rank=g.vs.some(v=>!v.wait.length)?0:1 });
-  let firstV=true;
   const all=Object.values(B);
   const GA=all.filter(g=>g.ahead).sort((a,b)=>catOrder(a.cat)-catOrder(b.cat)||b.pcs-a.pcs||a.first-b.first);
   const GB=all.filter(g=>!g.ahead).sort((a,b)=>a.tier-b.tier||a.rank-b.rank||a.first-b.first);
@@ -1213,14 +1204,14 @@ function baseView(act){
         <small>${v.topo?esc(v.topo):(hasEsp?"sem cobertura extra":"")}</small>
         ${v.wait.length?`<small class="wt">⏳ ${v.wait.map(k=>k==="hot"?`Aguardando ${esc(/^hot/i.test(v.nome)?v.nome:(typeOf(g.cat)?typeOf(g.cat)+" ":"")+v.nome)} fritar`:PREP[k].chip[0]).join(" · ")}</small>`:""}
         <small>${v.parts.map(x=>`${who(x.o)} ${x.q>1?"×"+x.q+" ":""}${x.from?"· "+esc(x.from)+" ":""}· ${hhmm(x.o.dueAt)}`).join(" &nbsp;|&nbsp; ")}</small></div>
-        <button class="btn${(()=>{const f=firstV&&!v.wait.length; if(f) firstV=false; v._f=f; return f?" kfirst":""})()}" data-act="vdone" data-k="${v.keys.join(";")}">Feito ✓${v._f?`<kbd>Espaço</kbd>`:""}</button></div>`).join("")}
+        <button class="btn" data-act="vdone" data-k="${v.keys.join(";")}">Feito ✓</button></div>`).join("")}
     </section>`;
   };
   let h=(GA.length?`<div class="bdiv ok">✅ Pode adiantar e deixar pronto · ${pcsA} peças</div>`+GA.map(grp).join(""):"")
        +(GB.length?`<div class="bdiv">🔥 Só na hora · depende de outro preparo · ${pcsB} peças</div>`+GB.map(grp).join(""):"");
   if(!gs.length) h=`<div class="empty" style="grid-column:1/-1">Nada pendente para fazer agora.</div>`;
   if(ready.length) h+=`<section class="bc rdy" style="grid-column:1/-1"><div class="bh"><div><small>Tudo feito</small><h3>Concluir e entregar</h3></div></div>${ready.map(o=>`<div class="vr"><div class="vn"><b>${who(o)}</b> · ${hhmm(o.dueAt)}</div><button class="btn" data-act="finish" data-o="${o.id}">Concluir ✓</button></div>`).join("")}</section>`;
-  return `<div class="bsum" style="grid-column:1/-1">${act.length} ${act.length===1?"pedido":"pedidos"} de hoje · ${totalPcs} peças a fazer<small class="bsub">todos os pedidos do dia, sem olhar o horário</small><span class="khint"><kbd>Espaço</kbd> feito no 1º da lista · <kbd>Enter</kbd> conclui pedido pronto · <kbd>⌫</kbd> desfaz</span></div>`+h;
+  return `<div class="bsum" style="grid-column:1/-1">${act.length} ${act.length===1?"pedido":"pedidos"} de hoje · ${totalPcs} peças a fazer<small class="bsub">todos os pedidos do dia, sem olhar o horário</small>${vUndo.length?`<button type="button" class="btn ghost bundo" data-act="vundo">↩ Desfazer último "Feito"</button>`:""}</div>`+h;
 }
 
 /* ---------- sushiman: pedido atual + teclado ---------- */
@@ -1270,7 +1261,7 @@ function keyUndo(){
 const isField=t=>!!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
 document.addEventListener("keydown",e=>{
   if(mode!=="sushiman"||e.ctrlKey||e.metaKey||e.altKey||isField(e.target)) return;
-  if(sview==="preparo") return keyPrep(e);
+  if(sview==="preparo") return;
   const k=e.code==="Space"?"space":e.key==="Enter"?"enter":e.key==="Backspace"?"back":null; if(!k) return;
   e.preventDefault();
   if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur();
