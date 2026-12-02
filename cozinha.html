@@ -554,6 +554,11 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
 .sch h2{margin:0 0 4px;font-size:19px;color:#fff;display:flex;align-items:center;gap:8px}
 .sch h2 i{font-style:normal;background:#5b7fbf;color:#fff;border-radius:99px;padding:2px 11px;font-size:15px}
 .sch .sub{margin:0 0 6px;color:#a9b6d3;font-size:13px}
+.sch .schtog{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;color:#fff;font-size:19px;font-weight:800}
+.sch .schtog i{font-style:normal;background:#5b7fbf;color:#fff;border-radius:99px;padding:2px 11px;font-size:15px}
+.sch .schtog .chev{margin-left:auto;color:#a9b6d3;font-size:15px;transition:transform .15s}
+.sch.min .schtog .chev{transform:rotate(-90deg)}
+.sch.min{padding:11px 16px}.sch .schnx{margin:6px 0 0;color:#a9b6d3;font-size:13px}
 .sch .sdh{margin:14px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a9b6d3;font-weight:800}
 .sk{display:flex;align-items:center;gap:12px;background:var(--pearl);color:var(--coal);border-radius:14px;padding:11px 13px;margin-top:8px}
 .sk .sd{flex:0 0 auto;text-align:center;min-width:54px}
@@ -1646,14 +1651,16 @@ function renderSched(){
   const list=mode==="recepcao"?orders.filter(isHeld).sort((a,b)=>a.dueAt-b.dueAt||a.createdAt-b.createdAt):[];
   const days={}, ord=[]; list.forEach(o=>{ const k=dayKey(o.dueAt); if(!days[k]){days[k]=[];ord.push(k)} days[k].push(o) });
   const rel=t=>{ const n=Math.round((dayStart(t)-dayStart(Date.now()))/864e5); return n===1?"amanhã":"em "+n+" dias" };
-  const html=list.length?`<h2>📅 Agendados <i>${list.length}</i></h2><p class="sub">Ficam guardados aqui e entram na fila da cozinha só no dia do preparo.</p>`+ord.map(k=>{
+  const mini=ls.get("ms-kitchen-sch","0")==="1", nx=list[0];
+  const head=`<h2><button type="button" class="schtog" data-schtog aria-expanded="${!mini}">📅 Agendados <i>${list.length}</i><span class="chev">▼</span></button></h2>`;
+  const html=list.length?(mini?head+`<p class="schnx">Próximo: <b>${esc(dayShort(nx.dueAt))} às ${hhmm(nx.dueAt)}</b> · #${nx.n} ${esc(nx.cliente||"Cliente")}. Toque para ver todos.</p>`:head+`<p class="sub">Ficam guardados aqui e entram na fila da cozinha só no dia do preparo.</p>`+ord.map(k=>{
     const os=days[k];
     return `<div class="sdh">${esc(dayShort(os[0].dueAt))} · ${rel(os[0].dueAt)}</div>`+os.map(o=>{
       const en=o.modo==="Entrega", its=o.items.slice(0,4).map(i=>i.q+"× "+esc(fullName(i))).join(" · ")+(o.items.length>4?` · +${o.items.length-4}`:"");
       return `<div class="sk"><div class="sd"><b>${hhmm(o.dueAt)}</b><small>${esc(dayShort(o.dueAt))}</small></div><div class="sm"><b>#${o.n} ${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span>${o.total?`<span>${esc(o.total)}</span> · `:""}<span>${esc(o.pagamento||"")}</span>${o.pago?' <span class="pgok">✓ PAGO</span>':""}${en&&o.endereco?`<br>📍 ${esc(o.endereco)}`:""}<br><span class="si">${its}</span></div><div class="sb"><button class="btn" data-act="schgo" data-o="${esc(o.id)}">Trazer para a fila</button><button class="btn ${o.pago?"sec":"ghost"}" data-act="paid" data-o="${esc(o.id)}">${o.pago?"✓ Pago":"💰 Marcar pago"}</button><button class="btn sec" data-act="edit" data-o="${esc(o.id)}">Alterar</button><button class="btn ghost" data-act="del" data-o="${esc(o.id)}">Remover</button></div></div>`;
     }).join("");
-  }).join(""):"";
-  if(html!==schHtml){ schHtml=html; el.innerHTML=html; el.classList.toggle("hide",!html) }
+  }).join("")):"";
+  if(html!==schHtml){ schHtml=html; el.innerHTML=html; el.classList.toggle("hide",!html); el.classList.toggle("min",mini) }
 }
 function tickPick(){ document.querySelectorAll("#pickSec [data-since]").forEach(e=>{e.textContent="pronto "+waitTxt(+e.dataset.since)}) }
 let svHtml="";
@@ -1951,6 +1958,7 @@ function cxInit(){
   });
 }
 cxInit();
+$("#schSec").addEventListener("click",e=>{ if(!e.target.closest("[data-schtog]")) return; ls.set("ms-kitchen-sch",ls.get("ms-kitchen-sch","0")==="1"?"0":"1"); renderSched() });
 /* ---------- combos: preço e desconto (banco: catalogo/combos; a página de pedidos lê esse documento) ---------- */
 const CB_BASE={"Combo 1":142,"Combo 2":183,"Combo 3":222,"Combo 4":230,"Combo 5":296,"Combo 6":190};
 const CB={pub:null,work:null,err:"",loaded:false};
