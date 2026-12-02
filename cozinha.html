@@ -438,7 +438,7 @@ body.ks .oi .cd{font-size:38px}
 body.ks .oi .pt{font-size:17px}
 body.ks .oi .pb{height:8px;margin-top:6px}
 #prepView{display:grid;gap:16px;grid-template-columns:1fr;margin-top:16px}
-#prepView .bc.ahead{border-top-color:#2e9d62}#prepView .bc .rl{font-style:normal;font-size:.8em;font-weight:800;color:#1f7a4d;margin-left:6px;white-space:nowrap}#prepView .bsum .bsub{display:block;margin-top:2px;opacity:.75;font-size:12.5px;font-weight:600}#prepView .bsum .bundo{margin-top:8px;padding:8px 14px;font-size:14px}
+#prepView .bc.ahead{border-top-color:#2e9d62}#prepView .bc .rl{font-style:normal;font-size:.8em;font-weight:800;color:#1f7a4d;margin-left:6px;white-space:nowrap}#prepView .bsum .bsub{display:block;margin-top:2px;opacity:.75;font-size:12.5px;font-weight:600}#prepView .bsum .bundo{margin-top:8px;padding:8px 14px;font-size:14px}#prepView .bact{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}#prepView .pstat{margin-top:10px;font-weight:700;color:#7a4a00}#prepView .pstat.ok{color:#1f7a4d}
 @media(min-width:900px){#prepView,.pgrid{max-width:1180px;margin-left:auto;margin-right:auto}}
 .bsum{font-size:14px;color:var(--muted);font-weight:600}
 .bsum .khint{display:block;font-size:12.5px;font-weight:500;margin-top:4px}
@@ -1117,6 +1117,8 @@ document.addEventListener("click",e=>{
   else if(a==="sok"){ dueStarts().forEach(g=>g.keys.forEach(k=>ack.add(k))); saveAck(); tickStart(); }
   else if(a==="sago"){ startBeepAt=Date.now()+60000; const t=$("#prepSec"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); }
   else if(a==="unprep"){ const k=b.dataset.k; patch(id,o=>({prep:{...(o.prep||{}),[k]:0},runs:{...(o.runs||{}),[k]:[]}})); }
+  else if(a==="prodok"){ prodSet(b.dataset.pk,+b.dataset.n); render() }
+  else if(a==="prodzero"){ prodSet(b.dataset.pk,0); render() }
   else if(a==="vdone"){ vUndo.push(b.dataset.k); if(vUndo.length>30) vUndo.shift(); vMark(b.dataset.k,true); }
   else if(a==="vundo"){ const last=vUndo.pop(); if(last){ vMark(last,false); toast("Desfeito") } }
   else if(a==="focus"){ focusId=id; render(); }
@@ -1154,6 +1156,7 @@ $("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if
 const TOPO={"filadelfia especial":"+ lâmina de salmão por cima","filadelfia batidinho":"+ salmão batido com cebolinha por cima","salmao grelhado especial":"+ salmão maçaricado por cima","croc especial":"+ lâmina de salmão por cima","crocante especial":"+ lâmina de salmão por cima","california especial":"+ maionese kewpie","alcapone especial":"+ maionese kewpie"};
 function baseOf(it){
   const n=it.nome, m=n.match(/^(.*\S)\s+Especial$/i);
+  if(it.cat==="Joy") return {base:"base",topo:"",esp:false};
   if(it.cat==="Uramakis"){
     if(m) return {base:m[1],topo:TOPO[norm(n)]||"versão especial",esp:true};
     if(/^Filadélfia Batidinho$/i.test(n)) return {base:"Filadélfia",topo:TOPO[norm(n)],esp:true};
@@ -1161,7 +1164,7 @@ function baseOf(it){
   return {base:n,topo:"",esp:false};
 }
 /* o que o sushiman pode adiantar e deixar pronto: simples, sem depender de fritura, grelhado, maçarico ou montagem na hora */
-const canAhead=it=>tierOf(it)===0&&it.cat!=="Sashimi";
+const canAhead=it=>it.cat==="Joy"||(tierOf(it)===0&&it.cat!=="Sashimi");   // Joy: a base (arroz + salmão + cream cheese) serve para todos os sabores
 const rolU=p=>{ const r=Math.floor(p/10), x=p%10; if(!r) return x===5?"½ rolinho":x+" peças"; return r+" "+(r===1?"rolinho":"rolinhos")+(x?(x===5?" e meio":" + "+x+" peças"):"") };   // uramaki: 1 rolinho = 10 peças
 function whyNow(it){
   const n=norm(it.nome), ks=kindsOf(it);
@@ -1173,45 +1176,52 @@ function whyNow(it){
   if(it.cat==="Sashimi") return "Sashimi é cortado na hora, para manter a qualidade.";
   return "Depende de outro preparo.";
 }
+/* quanto já foi adiantado hoje (só neste aparelho; zera sozinho no dia seguinte) */
+function prodGet(){ try{ const j=JSON.parse(ls.get("ms-kitchen-prod","{}")); return j.d===dayKey(Date.now())?(j.k||{}):{} }catch(e){ return {} } }
+function prodSet(k,n){ const cur=prodGet(); if(n>0) cur[k]=n; else delete cur[k]; ls.set("ms-kitchen-prod",JSON.stringify({d:dayKey(Date.now()),k:cur})) }
 function baseView(act){
-  const B={}, NMc={};
-  /* insumos que a Gerência ainda não deixou prontos (grelhado, croc, couve, amêndoa) */
-  const waitOf=(o,it)=>{ const ks=kindsOf(it).filter(k=>INPUTS.includes(k)||k==="hot"); if(!ks.length) return []; const m=(NMc[o.id]=NMc[o.id]||needMap(o,false).m); return ks.filter(k=>prepDone(o,k)<(m[k]||0)) };
-  act.forEach(o=>o.items.forEach((it,i)=>{
-    if(it.done) return;
-    const {base,topo,esp}=baseOf(it), key=it.cat+"|"+norm(base), w=waitOf(o,it);
-    const g=B[key]=B[key]||{cat:it.cat,base,first:o.dueAt,pcs:0,q:0,vars:{},tier:9,ahead:true,orders:new Set()};
-    g.first=Math.min(g.first,o.dueAt); g.ahead=g.ahead&&canAhead(it); g.orders.add(o.id);
-    const vk=it.nome+(w.length?"|w":""), v=g.vars[vk]=g.vars[vk]||{nome:it.nome,topo,esp,pcs:0,q:0,parts:[],keys:[],wait:[],tier:tierOf(it),it};
-    g.tier=Math.min(g.tier,v.tier);
-    w.forEach(k=>{ if(!v.wait.includes(k)) v.wait.push(k) });
-    const p=pcsOf(it); g.pcs+=p; g.q+=it.q; v.pcs+=p; v.q+=it.q; v.parts.push({o,q:it.q,from:it.from}); v.keys.push(o.id+":"+i);
-  }));
-  Object.values(B).forEach(g=>{ g.vs=Object.values(g.vars).sort((a,b)=>a.tier-b.tier||(a.wait.length>0)-(b.wait.length>0)||b.q-a.q); g.rank=g.vs.some(v=>!v.wait.length)?0:1 });
-  const all=Object.values(B);
-  const GA=all.filter(g=>g.ahead).sort((a,b)=>catOrder(a.cat)-catOrder(b.cat)||b.pcs-a.pcs||a.first-b.first);
-  const GB=all.filter(g=>!g.ahead).sort((a,b)=>a.tier-b.tier||a.rank-b.rank||a.first-b.first);
-  const gs=GA.concat(GB);
-  const ready=live().filter(o=>o.status!=="pronto"&&o.items.length&&o.items.every(i=>i.done));
-  const totalPcs=gs.reduce((a,g)=>a+g.pcs,0), pcsA=GA.reduce((a,g)=>a+g.pcs,0), pcsB=totalPcs-pcsA;
-  const grp=g=>{
-    const vs=g.vs, multi=vs.length>1, hasEsp=vs.some(v=>v.esp), ur=g.cat==="Uramakis", early=g.ahead;
-    const big=g.pcs?g.pcs:g.q, unit=g.pcs?(g.pcs===1?"peça":"peças"):"un";
-    const sub=[multi?"mesma base":"",early&&ur&&g.pcs?"= "+rolU(g.pcs):"",g.orders.size>1?g.orders.size+" pedidos":"",!early?whyNow(vs[0].it):""].filter(Boolean);
-    return `<section class="bc${g.rank?" wait":""}${early?" ahead":""}"><div class="bh"><div><h3>${typeOf(g.cat)?`<span class="ty">${esc(typeOf(g.cat))}</span> `:""}${esc(g.base)}</h3>${sub.length?`<small class="mb">${sub.map(esc).join(" · ")}</small>`:""}</div><div class="bn">${big}<small>${unit}</small></div></div>
-      ${multi?`<div class="bnote">Faça a base de ${g.pcs} peças de uma vez e depois finalize cada versão.</div>`:""}
-      ${vs.map(v=>`<div class="vr"><div><div class="vn"><b>${v.pcs?v.pcs+" "+(v.pcs===1?"peça":"peças"):v.q+"×"}</b> · ${esc((typeOf(g.cat)?typeOf(g.cat)+" ":"")+v.nome)}${early&&ur&&v.pcs?` <em class="rl">${rolU(v.pcs)}</em>`:""}</div>
-        <small>${v.topo?esc(v.topo):(hasEsp?"sem cobertura extra":"")}</small>
-        ${v.wait.length?`<small class="wt">⏳ ${v.wait.map(k=>k==="hot"?`Aguardando ${esc(/^hot/i.test(v.nome)?v.nome:(typeOf(g.cat)?typeOf(g.cat)+" ":"")+v.nome)} fritar`:PREP[k].chip[0]).join(" · ")}</small>`:""}
-        <small>${v.parts.map(x=>`${who(x.o)} ${x.q>1?"×"+x.q+" ":""}${x.from?"· "+esc(x.from)+" ":""}· ${hhmm(x.o.dueAt)}`).join(" &nbsp;|&nbsp; ")}</small></div>
-        <button class="btn" data-act="vdone" data-k="${v.keys.join(";")}">Feito ✓</button></div>`).join("")}
-    </section>`;
+  /* Produção = painel de adiantar. Em cima: o que dá para deixar pronto (total do dia, com o que já foi adiantado).
+     Embaixo: o que só se faz na hora (só informativo). Os pedidos são finalizados pela aba Pedidos. */
+  const today=dayKey(Date.now()), prod=prodGet();
+  const grow=(B,o,it)=>{
+    const {base,topo,esp}=baseOf(it), key=it.cat+"|"+norm(base), nome=it.cat==="Joy"?it.nome.replace(/\s+Tradicional$/i,""):it.nome;
+    const g=B[key]=B[key]||{key,cat:it.cat,base,first:o.dueAt,pcs:0,q:0,vars:{},tier:9,orders:new Set()};
+    g.first=Math.min(g.first,o.dueAt); g.orders.add(o.id);
+    const v=g.vars[nome]=g.vars[nome]||{nome,topo,esp,pcs:0,q:0,it,tier:tierOf(it)};
+    g.tier=Math.min(g.tier,v.tier); const p=pcsOf(it); g.pcs+=p; g.q+=it.q; v.pcs+=p; v.q+=it.q;
   };
-  let h=(GA.length?`<div class="bdiv ok">✅ Pode adiantar e deixar pronto · ${pcsA} peças</div>`+GA.map(grp).join(""):"")
-       +(GB.length?`<div class="bdiv">🔥 Só na hora · depende de outro preparo · ${pcsB} peças</div>`+GB.map(grp).join(""):"");
-  if(!gs.length) h=`<div class="empty" style="grid-column:1/-1">Nada pendente para fazer agora.</div>`;
-  if(ready.length) h+=`<section class="bc rdy" style="grid-column:1/-1"><div class="bh"><div><small>Tudo feito</small><h3>Concluir e entregar</h3></div></div>${ready.map(o=>`<div class="vr"><div class="vn"><b>${who(o)}</b> · ${hhmm(o.dueAt)}</div><button class="btn" data-act="finish" data-o="${o.id}">Concluir ✓</button></div>`).join("")}</section>`;
-  return `<div class="bsum" style="grid-column:1/-1">${act.length} ${act.length===1?"pedido":"pedidos"} de hoje · ${totalPcs} peças a fazer<small class="bsub">todos os pedidos do dia, sem olhar o horário</small>${vUndo.length?`<button type="button" class="btn ghost bundo" data-act="vundo">↩ Desfazer último "Feito"</button>`:""}</div>`+h;
+  const BA={}, BB={};
+  live().filter(o=>o.status!=="pronto"||dayKey(o.dueAt||o.createdAt)===today).forEach(o=>o.items.forEach(it=>{ if(canAhead(it)) grow(BA,o,it) }));
+  act.forEach(o=>o.items.forEach(it=>{ if(!it.done&&!canAhead(it)) grow(BB,o,it) }));
+  [BA,BB].forEach(B=>Object.values(B).forEach(g=>{ g.vs=Object.values(g.vars).sort((a,b)=>b.q-a.q) }));
+  const GA=Object.values(BA).sort((a,b)=>catOrder(a.cat)-catOrder(b.cat)||b.pcs-a.pcs||a.first-b.first);
+  const GB=Object.values(BB).sort((a,b)=>a.tier-b.tier||a.first-b.first);
+  const pcsA=GA.reduce((a,g)=>a+(g.pcs||g.q),0), pcsB=GB.reduce((a,g)=>a+(g.pcs||g.q),0);
+  const nm=v=>(typeOf(v.it.cat)?typeOf(v.it.cat)+" ":"")+v.nome;
+  const head=g=>{
+    const tot=g.pcs||g.q, unit=g.pcs?(tot===1?"peça":"peças"):"un", early=g.ahead;
+    const title=g.cat==="Joy"?`<span class="ty">Joy</span> · base`:`${typeOf(g.cat)?`<span class="ty">${esc(typeOf(g.cat))}</span> `:""}${esc(g.base)}`;
+    return {tot,unit,title};
+  };
+  const lines=(g,roll)=>g.vs.map(v=>`<div class="vr"><div><div class="vn"><b>${v.pcs?v.pcs+" "+(v.pcs===1?"peça":"peças"):v.q+"×"}</b> · ${esc(nm(v))}${roll&&v.pcs?` <em class="rl">${rolU(v.pcs)}</em>`:""}</div>${v.topo?`<small>${esc(v.topo)}</small>`:""}</div></div>`).join("");
+  const cardA=g=>{
+    const {tot,unit,title}=head(g), ur=g.cat==="Uramakis", p=prod[g.key]||0, falta=Math.max(0,tot-p), n=g.orders.size;
+    const sub=[ur&&g.pcs?"= "+rolU(tot):"", g.vs.length>1?"mesma base":"", n+" "+(n===1?"pedido":"pedidos")].filter(Boolean);
+    const stat=p>=tot?`<div class="pstat ok">✅ Tudo adiantado · ${p} ${unit}</div>`:p>0?`<div class="pstat">Adiantado <b>${p}</b> · faltam <b>${falta}</b></div>`:"";
+    const pk=esc(g.key);
+    const acts=(p<tot?`<button class="btn" data-act="prodok" data-pk="${pk}" data-n="${tot}">${p>0?`Fiz mais ${falta} ✓`:"Já adiantei ✓"}</button>`:"")+(p>0?`<button class="btn ghost" data-act="prodzero" data-pk="${pk}">Zerar</button>`:"");
+    return `<section class="bc ahead"><div class="bh"><div><h3>${title}</h3><small class="mb">${sub.map(esc).join(" · ")}</small></div><div class="bn">${tot}<small>${unit}</small></div></div>
+      ${g.cat==="Joy"?`<div class="bnote">Base: arroz, salmão e cream cheese. A cobertura de cada sabor é feita na hora, pela aba Pedidos.</div>`:(g.vs.length>1?`<div class="bnote">Faça a base de uma vez e finalize cada versão pela aba Pedidos.</div>`:"")}
+      ${lines(g,ur)}${stat}<div class="bact">${acts}</div></section>`;
+  };
+  const cardB=g=>{
+    const {tot,unit,title}=head(g);
+    return `<section class="bc"><div class="bh"><div><h3>${title}</h3><small class="mb">${esc(whyNow(g.vs[0].it))}</small></div><div class="bn">${tot}<small>${unit}</small></div></div>${lines(g,false)}</section>`;
+  };
+  let h=(GA.length?`<div class="bdiv ok">✅ Pode adiantar e deixar pronto · ${pcsA} peças</div>`+GA.map(cardA).join(""):"")
+       +(GB.length?`<div class="bdiv">🔥 Só na hora · depende de outro preparo · ${pcsB} peças</div>`+GB.map(cardB).join(""):"");
+  if(!GA.length&&!GB.length) h=`<div class="empty" style="grid-column:1/-1">Nada para preparar hoje.</div>`;
+  return `<div class="bsum" style="grid-column:1/-1">${act.length} ${act.length===1?"pedido":"pedidos"} de hoje · <b>${pcsA}</b> peças para adiantar · <b>${pcsB}</b> só na hora<small class="bsub">Aqui é só para adiantar: marque o que você já preparou. Os pedidos são finalizados pela aba Pedidos.</small></div>`+h;
 }
 
 /* ---------- sushiman: pedido atual + teclado ---------- */
