@@ -125,8 +125,16 @@ body.ks .mini .btn{font-size:17px;padding:12px 16px}
 .card{scroll-margin-top:150px}
 .card.cur{outline:4px solid var(--orange);outline-offset:4px;box-shadow:0 0 0 10px rgba(240,90,30,.16),0 14px 30px -18px #000}
 .ch[data-act=focus]{cursor:pointer}
-.cmb{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--coal);color:var(--pearl);border-radius:12px;padding:9px 14px;margin:16px 0 2px;font-size:17px}
+.cmb{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--coal);color:var(--pearl);border-radius:12px;padding:9px 14px;margin:16px 0 2px;font-size:17px}
 .cmb b{color:#ff9a66;font-size:1.08em}
+.cmb .cl{display:flex;align-items:center;gap:10px;min-width:0}
+.cthumb{all:unset;box-sizing:border-box;flex:none;width:56px;height:42px;border-radius:9px;overflow:hidden;cursor:zoom-in;box-shadow:0 0 0 2px rgba(255,255,255,.3);-webkit-tap-highlight-color:transparent}
+.cthumb img{width:100%;height:100%;object-fit:cover;display:block}
+body.ks .cthumb{width:88px;height:62px}
+.lbz{position:fixed;inset:0;z-index:9999;background:rgba(10,10,10,.92);display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+.lbz.on{display:flex}
+.lbz img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.lbz .lbx{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;cursor:pointer}
 .cmb span{font-size:.8em;opacity:.85;white-space:nowrap}
 .it.sub{border-left:3px solid var(--orange);padding-left:12px;margin-left:6px;width:calc(100% - 6px)}
 .srcs{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
@@ -1240,6 +1248,12 @@ function tierOf(it){
   if(c==="Joy"&&/^(salmao( tradicional)?|tradicional)$/.test(n)) return 0;
   return 1;
 }
+/* foto do combo: o sushiman toca para ampliar e ver como monta (as fotos são as mesmas do cardápio) */
+function comboThumb(label){
+  const m=/^Combo (\d+)$/.exec(label||""); if(!m) return "";
+  const src="img/combo-"+m[1]+".jpg";
+  return `<button type="button" class="cthumb" data-zoom="${src}" title="Ampliar a foto do ${esc(label)}" aria-label="Ampliar a foto do ${esc(label)}"><img src="${src}" alt="${esc(label)}" loading="lazy" onerror="this.parentNode.remove()"></button>`;
+}
 function displayGroups(o){
   const cb={}, cbOrder=[], av={};
   o.items.forEach((it,i)=>{
@@ -1320,7 +1334,7 @@ function ticket(o,rec){
   const totPcs=o.items.reduce((a,i)=>a+pcsOf(i),0), isCur=mode==="sushiman"&&o.id===curId, idxs=ordIdx(o), nxt=idxs.find(i=>!o.items[i].done);
   const btn=([it,i],sub)=>`<button class="it${sub?" sub":""}${it.done?" on":""}${isCur&&i===nxt?" cur":""}" data-act="chk" data-o="${o.id}" data-i="${i}"><span class="box">✓</span><span class="tx"><b>${it.q}×</b>${esc(sub?fullName(it):it.nome)}${pcsOf(it)?`<span class="pcs"><i>${pcsOf(it)}</i> ${pcsOf(it)===1?"peça":"peças"}</span>`:""}${perOf(it)>1&&it.q>1?`<small>${it.q} × ${perOf(it)} un</small>`:""}${ppChips(o,it,NM)}</span></button>`;
   const items=displayGroups(o).map(g=>g.combo
-    ?`<div class="cmb"><b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
+    ?`<div class="cmb"><div class="cl">${comboThumb(g.label)}<b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b></div><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
     :`<div class="cat">${esc(g.label)}</div>`+g.list.map(x=>btn(x,false)).join("")).join("");
   const info=rec?`<div class="info"><div><b>${esc(o.cliente||"Cliente")}</b> · ${esc(o.modo)}</div>${o.modo==="Entrega"&&o.endereco?`<div>${esc(o.endereco)}</div>`:""}${o.modo==="Entrega"&&o.mapa?`<div><a class="maplnk" href="${esc(o.mapa)}" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a></div>`:""}<div>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pagamentoOriginal?` <small class="pgok" style="color:var(--warn)">(era ${esc(o.pagamentoOriginal)})</small>`:""}${o.pago?' <span class="pgok">✓ PAGO</span>':""}${o.total?` · Total: <b>R$ ${esc(o.total)}</b>`:""}${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</div></div>`:"";
   const obs=o.obs?`<div class="obs"><small>Observação</small>${esc(o.obs)}</div>`:"";
@@ -2246,6 +2260,17 @@ buildCfg();
 syncReady();
 render();
 if(!(window.claude&&claude.use)){ fbInit().then(ok=>{ if(!ok) srvInit() }) }
+</script>
+<div class="lbz" id="lbz" role="dialog" aria-label="Foto do combo"><button type="button" class="lbx" aria-label="Fechar">✕</button><img alt=""></div>
+<script>
+/* foto do combo ampliada: toque na miniatura para abrir; toque em qualquer lugar (ou Esc) para voltar */
+(function(){
+  const lb=document.getElementById("lbz"), big=lb.querySelector("img");
+  const shut=()=>{ lb.classList.remove("on"); big.removeAttribute("src") };
+  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-zoom]"); if(!b) return; e.preventDefault(); big.src=b.dataset.zoom; big.alt=b.getAttribute("aria-label")||""; lb.classList.add("on") });
+  lb.addEventListener("click",shut);
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&lb.classList.contains("on")){ e.stopImmediatePropagation(); shut() } },true);
+})();
 </script>
 </body>
 </html>
