@@ -63,6 +63,12 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .row.combo{grid-template-columns:1fr auto}
 .row.combo .cimg{grid-column:1/-1;width:100%;height:auto;aspect-ratio:800/502;object-fit:cover;border-radius:14px;background:#e9e7e4;display:block}
 .row.combo .cimg{grid-row:1}
+.row.combo .cimg{cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:9999;background:rgba(10,10,10,.9);display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out;-webkit-tap-highlight-color:transparent}
+.lb.on{display:flex;animation:lbin .18s ease-out}
+.lb img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.lb .lbx{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+@keyframes lbin{from{opacity:0}to{opacity:1}}
 .row.combo .nm{grid-column:1;grid-row:2}
 .row.combo .pr{grid-column:2;grid-row:2}
 .row.combo .ds{grid-column:1/-1;grid-row:3}
@@ -1041,5 +1047,17 @@ storeStatus(); setInterval(storeStatus, 30000);
 })();
 </script>
 
+<div class="lb" id="lb" role="dialog" aria-label="Foto ampliada"><button type="button" class="lbx" aria-label="Fechar">✕</button><img alt=""></div>
+<script>
+/* foto ampliada: toque na foto do combo para ver grande; toque em qualquer lugar (ou Esc) para voltar */
+(function(){
+  const lb=document.getElementById("lb"), big=lb.querySelector("img");
+  const open=im=>{ big.src=im.currentSrc||im.src; big.alt=im.alt||""; lb.classList.add("on"); document.documentElement.style.overflow="hidden" };
+  const shut=()=>{ lb.classList.remove("on"); big.removeAttribute("src"); document.documentElement.style.overflow="" };
+  document.addEventListener("click",e=>{ const im=e.target.closest&&e.target.closest(".cimg"); if(im){ e.preventDefault(); open(im) } });
+  lb.addEventListener("click",shut);
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&lb.classList.contains("on")){ e.stopImmediatePropagation(); shut() } },true);
+})();
+</script>
 </body>
 </html>
