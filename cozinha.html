@@ -356,6 +356,7 @@ body.kp .count{font-size:18px}
 .cxt{font-family:var(--serif);font-size:26px;margin:0 0 12px}.cxt small{font-family:inherit;font-size:13px;color:var(--muted);font-weight:500;margin-left:8px}
 .cxw .tb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:6px}.cxw .tb .pvt{margin-bottom:0}
 .cxw .cxdl{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.cxw #cxRange{display:flex;flex-wrap:wrap;max-width:100%;border-radius:20px}.cxw #cxRange button{padding:8px 13px;font-size:13.5px}
 .cxw input,.cxw select,.cxw textarea{padding:9px 10px;font-size:15px;background:var(--ink);color:var(--pearl);border:1px solid var(--line);border-radius:10px;font-family:inherit;color-scheme:dark;width:100%}
 .cxw .cxdl input{width:auto}
 .cxform{padding:0 16px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
@@ -688,8 +689,8 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
   <section class="sec hide cxw" id="cxSec">
     <h2 class="cxt">💰 Caixa <small>o que entrou e o que saiu</small></h2>
     <div class="tb">
-      <div class="pvt" id="cxRange"><button data-cr="1">Hoje</button><button data-cr="ontem">Ontem</button><button data-cr="7">7 dias</button><button data-cr="mes">Este mês</button></div>
-      <label class="cxdl">Outro dia <input type="date" id="cxDay"></label>
+      <div class="pvt" id="cxRange"><button data-cr="1">Hoje</button><button data-cr="ontem">Ontem</button><button data-cr="7">7 dias</button><button data-cr="30">30 dias</button><button data-cr="mes">Este mês</button><button data-cr="mespass">Mês passado</button></div>
+      <label class="cxdl">De <input type="date" id="cxDay"></label><label class="cxdl">até <input type="date" id="cxDay2"></label>
       <button class="btn ghost" id="cxCsv">Baixar planilha (CSV)</button>
     </div>
     <details class="cfg" id="cxForm"><summary>＋ Lançar compra ou entrada avulsa</summary>
@@ -1801,7 +1802,9 @@ function cxSpan(){
   if(CX.range==="ontem") return [t0-864e5,t0];
   if(CX.range==="7") return [t0-6*864e5,t0+864e5];
   if(CX.range==="mes"){ const d=new Date(); return [+new Date(d.getFullYear(),d.getMonth(),1),t0+864e5] }
-  if(CX.range==="dia"&&CX.day){ const [y,m,d]=CX.day.split("-"); const a=+new Date(+y,+m-1,+d); return [a,a+864e5] }
+  if(CX.range==="30") return [t0-29*864e5,t0+864e5];
+  if(CX.range==="mespass"){ const d=new Date(); return [+new Date(d.getFullYear(),d.getMonth()-1,1),+new Date(d.getFullYear(),d.getMonth(),1)] }
+  if(CX.range==="dia"&&CX.day){ const p=s=>{const [y,m,d]=s.split("-"); return +new Date(+y,+m-1,+d)}; let a=p(CX.day), b=CX.day2?p(CX.day2):a; if(b<a){ const x=a; a=b; b=x } return [a,b+864e5] }
   return [t0,t0+864e5];
 }
 async function cxLoad(){
@@ -1904,8 +1907,9 @@ function cxParseLine(l){
 function cxInit(){
   const sec=$("#cxSec"); if(!sec) return;
   $("#cxCat").innerHTML=CX_CATS.map(c=>`<option>${esc(c)}</option>`).join(""); $("#cxCat").value="Outros";
-  $("#cxRange").addEventListener("click",e=>{ const b=e.target.closest("[data-cr]"); if(!b) return; CX.range=b.dataset.cr; $("#cxDay").value=""; cxLoad() });
-  $("#cxDay").addEventListener("change",e=>{ if(!e.target.value) return; CX.day=e.target.value; CX.range="dia"; cxLoad() });
+  $("#cxRange").addEventListener("click",e=>{ const b=e.target.closest("[data-cr]"); if(!b) return; CX.range=b.dataset.cr; $("#cxDay").value=""; $("#cxDay2").value=""; CX.day=""; CX.day2=""; cxLoad() });
+  const cxPer=()=>{ const a=$("#cxDay").value, b=$("#cxDay2").value; if(!a&&!b) return; CX.day=a||b; CX.day2=a&&b?b:""; CX.range="dia"; cxLoad() };
+  $("#cxDay").addEventListener("change",cxPer); $("#cxDay2").addEventListener("change",cxPer);
   $("#cxAdd").addEventListener("click",async()=>{
     const tipo=$("#cxTipo").value, data=$("#cxData").value, desc=$("#cxDesc").value.trim(), vc=cents(cbNum($("#cxVal").value));
     if(!data) return toast("Escolha a data.");
@@ -1943,7 +1947,7 @@ function cxInit(){
     if(!rows.length) return toast("Nada para baixar neste período");
     rows.sort((a,b)=>a[0].split("/").reverse().join("")<b[0].split("/").reverse().join("")?-1:1);
     const csv=[["Data","Hora","Tipo","Descrição","Detalhe","Pagamento/Categoria","Valor (R$)","Observação"].map(q).join(";")].concat(rows.map(r=>r.map(q).join(";"))).join("\r\n");
-    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"})); a.download="caixa-marcio-sushi-"+dayKey(Date.now())+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"})); a.download="caixa-marcio-sushi-"+dayKey(cxSpan()[0])+(dayKey(cxSpan()[1]-1)!==dayKey(cxSpan()[0])?"_a_"+dayKey(cxSpan()[1]-1):"")+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
   });
 }
 cxInit();
