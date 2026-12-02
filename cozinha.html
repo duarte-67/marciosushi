@@ -1830,6 +1830,7 @@ async function cxRemove(id){
 }
 const cxId=()=>"cx_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const cxVal=o=>cents(numBR(o.total));
+const cxDt=o=>o.dueAt||o.createdAt||0;   // a entrada conta no dia do pedido, mesmo se o "pago" foi marcado depois
 function cxItems(o){
   return displayGroups(o).map(g=>g.combo?g.label+(g.fq>1?" ×"+g.fq:""):g.list.map(x=>x[0].q+"× "+fullName(x[0])).join(" · ")).join(" · ");
 }
@@ -1838,7 +1839,7 @@ function cxData(){
   const all=Object.values(m), k0=dayKey(from), k1=dayKey(to-1);
   const exp=CX.exp.filter(x=>x.data>=k0&&x.data<=k1);
   return {
-    paid:all.filter(o=>o.pago&&o.pago>=from&&o.pago<to).sort((a,b)=>b.pago-a.pago),
+    paid:all.filter(o=>o.pago&&cxDt(o)>=from&&cxDt(o)<to).sort((a,b)=>cxDt(b)-cxDt(a)),
     open:all.filter(o=>!o.pago&&cxVal(o)>0&&o.items&&o.items.length&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),
     prod:all.filter(o=>o.items&&o.items.length&&(o.dueAt||o.createdAt)>=from&&(o.dueAt||o.createdAt)<to),
     cort:all.filter(o=>o.items&&o.items.length&&o.total&&cxVal(o)===0&&((o.dueAt>=from&&o.dueAt<to)||(o.createdAt>=from&&o.createdAt<to))),
@@ -1868,11 +1869,11 @@ function cxRender(){
     h+=PR.q?`<h3 class="cxh">🍣 Produzido no período <small>${PR.q} ${PR.q===1?"item":"itens"}${PR.p?" · "+pcTxt(PR.p):""}</small></h3>`+PR.cats.map(c=>{ const tp=PR.by[c].reduce((a,x)=>a+x.p,0); return `<div class="hday"><h4>${esc(c)}<span>${tp?pcTxt(tp):""}</span></h4>`+PR.by[c].sort((a,b)=>b.q-a.q).map(x=>`<div class="cxrow"><div class="l1"><b>${x.q}×</b><span>${esc(x.nome)}${x.un?` <span class="hm">(${esc(x.un)})</span>`:""}</span>${x.p?`<span class="v">${pcTxt(x.p)}</span>`:""}</div></div>`).join("")+`</div>` }).join(""):`<h3 class="cxh">🍣 Produzido no período</h3><p class="hmsg">Nada marcado como feito neste período.</p>`;
     if(PR.pend) h+=`<p class="hmsg">Ainda por fazer nos pedidos deste período: <b>${PR.pend}</b> ${PR.pend===1?"item":"itens"}${PR.pendP?" · "+pcTxt(PR.pendP):""}</p>`;
     // --- entradas
-    const E=[]; D.paid.forEach(o=>E.push({k:dayKey(o.pago),t:o.pago,v:cxVal(o),h:`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(o.pago)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.modo||"")} · ${esc(o.pagamento||"—")}</span><span class="v in">${cxMoney(cxVal(o))}</span></div><div class="cxit">${esc(cxItems(o))}</div>${o.modo==="Entrega"&&o.endereco?`<div class="cxit">📍 ${esc(o.endereco)}</div>`:""}${o.totalOriginal?`<div class="cxit" style="color:var(--warn)">Valor ajustado: era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""}</div>`:""}</div>`}));
+    const E=[]; D.paid.forEach(o=>E.push({k:dayKey(cxDt(o)),t:cxDt(o),v:cxVal(o),h:`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(cxDt(o))}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.modo||"")} · ${esc(o.pagamento||"—")}</span><span class="v in">${cxMoney(cxVal(o))}</span></div><div class="cxit">${esc(cxItems(o))}</div>${o.modo==="Entrega"&&o.endereco?`<div class="cxit">📍 ${esc(o.endereco)}</div>`:""}${o.totalOriginal?`<div class="cxit" style="color:var(--warn)">Valor ajustado: era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""}</div>`:""}</div>`}));
     D.ins.forEach(x=>E.push({k:x.data,t:x.criado||0,v:x.vc,h:`<div class="cxrow"><div class="l1"><span class="ht">avulsa</span><b>${esc(x.desc||"Entrada")}</b>${x.forn?`<span class="hm">${esc(x.forn)}</span>`:""}<span class="v in">${cxMoney(x.vc)}</span><button class="btn ghost cxdel" data-cx="del" data-id="${esc(x.id)}" aria-label="Excluir lançamento">🗑</button></div>${x.nota?`<div class="cxit">${esc(x.nota)}</div>`:""}</div>`}));
     const grp=(L,ttl,cls)=>{ const days={}, ord=[]; L.sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:b.t-a.t).forEach(e=>{ if(!days[e.k]){days[e.k]=[];ord.push(e.k)} days[e.k].push(e) });
       return `<h3 class="cxh">${ttl}</h3>`+ord.map(k=>{ const dd=days[k], t=dd.reduce((a,e)=>a+e.v,0), [y,m,d]=k.split("-"); return `<div class="hday"><h4>${esc(dayLbl(+new Date(+y,+m-1,+d,12)))}<span>${dd.length} · <b class="${cls}">${cxMoney(t)}</b></span></h4>${dd.map(e=>e.h).join("")}</div>` }).join("") };
-    h+=E.length?grp(E,"⬆ Entradas","in"):`<h3 class="cxh">⬆ Entradas</h3><p class="hmsg">Nenhum pagamento marcado neste período. Marque “💰 pago” nos pedidos.</p>`;
+    h+=E.length?grp(E,"⬆ Entradas","in"):`<h3 class="cxh">⬆ Entradas</h3><p class="hmsg">Nenhum pedido pago neste período. Marque “💰 pago” nos pedidos.</p>`;
     // --- a receber
     if(D.open.length) h+=`<h3 class="cxh">⏳ Pedidos sem pagamento marcado <small>${cxMoney(OP)}</small></h3>`+D.open.map(o=>`<div class="cxrow"><div class="l1"><span class="ht">${hhmm(o.dueAt||o.createdAt)}</span><b>#${o.n||"?"} ${esc(o.cliente||"Sem nome")}</b><span class="hm">${esc(o.pagamento||"—")}</span><span class="v">${cxMoney(cxVal(o))}</span><button class="btn sec cxpay" data-cx="pay" data-id="${esc(o.id)}">💰 Marcar pago</button></div><div class="cxit">${esc(cxItems(o))}</div></div>`).join("");
     // --- saídas
@@ -1936,7 +1937,7 @@ function cxInit(){
   });
   $("#cxCsv").addEventListener("click",()=>{
     const D=cxData(), q=v=>{ v=String(v??""); if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+,\d{2}$/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"' }, fm=c=>(c/100).toFixed(2).replace(".",",");
-    const rows=[]; D.paid.forEach(o=>rows.push([new Date(o.pago).toLocaleDateString("pt-BR"),hhmm(o.pago),"Entrada","#"+o.n+" "+(o.cliente||""),cxItems(o),o.pagamento||"",fm(cxVal(o)),o.totalOriginal?"era R$ "+o.totalOriginal+(o.ajuste?" · "+o.ajuste:""):""]));
+    const rows=[]; D.paid.forEach(o=>rows.push([new Date(cxDt(o)).toLocaleDateString("pt-BR"),hhmm(cxDt(o)),"Entrada","#"+o.n+" "+(o.cliente||""),cxItems(o),o.pagamento||"",fm(cxVal(o)),o.totalOriginal?"era R$ "+o.totalOriginal+(o.ajuste?" · "+o.ajuste:""):""]));
     D.ins.forEach(x=>rows.push([x.data.split("-").reverse().join("/"),"","Entrada avulsa",x.desc,x.forn||"","",fm(x.vc),x.nota||""]));
     D.outs.forEach(x=>rows.push([x.data.split("-").reverse().join("/"),"","Saída",x.desc,x.forn||"",x.cat||"","-"+fm(x.vc),x.nota||""]));
     if(!rows.length) return toast("Nada para baixar neste período");
