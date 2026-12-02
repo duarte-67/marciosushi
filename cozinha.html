@@ -833,6 +833,7 @@ function persistDelete(id){ if(srv) return srvOp("del",{id}); if(shared) return 
 
 function attachDb(db){
   dbRef=db; shared=true;
+  try{ if(CX.opened) setTimeout(cxLoad,0) }catch(e){}   // abriu já no Caixa (F5): recarrega o caixa agora que o banco conectou
   return db.collection("orders").onSnapshot(snap=>{
     orders=snap.docs.map(d=>{const o={id:d.id,...d.data()}; if(o.mapa&&!mapOk(o.mapa)) o.mapa=""; return o});
     if(!histBackfill){ histBackfill=true; orders.forEach(archive) }
