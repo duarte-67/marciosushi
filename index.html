@@ -616,7 +616,7 @@ function renderSheet(ids, sub){
   lines.innerHTML = ids.map(id=>{
     const it=ITEMS[id], q=cart[id];
     return `<div class="li">
-      <div><div class="n">${it.nome}</div><div class="u">${it.sec}${it.un?" · "+it.un:""} · ${brl(unit(it))}</div>${(()=>{const p=pecasItem(it,q);return p?`<div class="pcs">🍣 ${q>1?q+" × "+p.per+" = ":""}<b>${plural(p.n,p.w)}</b></div>`:""})()}</div>
+      <div><div class="n">${it.nome}</div><div class="u">${it.sec}${it.un?" · "+it.un:""} · ${brl(unit(it))}</div>${(()=>{const p=pecasItem(it,q);return p?`<div class="pcs">🍣 ${q>1&&p.per>1?q+" × "+p.per+" = ":""}<b>${plural(p.n,p.w)}</b></div>`:""})()}</div>
       <div class="t">${brl(q*unit(it))}</div>
       <div class="step"><button data-a="dec" data-id="${id}" aria-label="Remover">−</button><span>${q}</span><button data-a="inc" data-id="${id}" aria-label="Adicionar mais">+</button></div>
     </div>`;
@@ -662,7 +662,7 @@ function message(ids, sub, del){
   ids.forEach(id=>{
     const it=ITEMS[id], q=cart[id];
     L.push(MSG.item(q, (it.pre?it.pre+" ":"")+it.nome, it.un, brl(q*unit(it))));
-    { const p=pecasItem(it,q); if(p) L.push(`   ↳ ${q>1?q+" × "+p.per+" = ":""}${plural(p.n,p.w)}`); }
+    { const p=pecasItem(it,q); if(p) L.push(`   ↳ ${q>1&&p.per>1?q+" × "+p.per+" = ":""}${plural(p.n,p.w)}`); }
     if(it.comp) it.comp.forEach(c=>L.push("   ↳ "+c));
     if(it.pct && unit(it)!==it.orig) L.push(`   ↳ Desconto de ${it.pct}% no Pix/dinheiro aplicado (de ${brl(q*it.orig)})`);
   });
