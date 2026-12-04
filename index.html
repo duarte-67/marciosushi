@@ -324,12 +324,8 @@ textarea{resize:none;min-height:68px}
         <textarea id="end" placeholder="Rua, número, bairro e ponto de referência"></textarea>
       </div>
 
-      <span class="lbl">Horário de preferência</span>
-      <div class="seg" id="hor">
-        <label><input type="radio" name="hor" value="asap" checked><span>O quanto antes</span></label>
-        <label><input type="radio" name="hor" value="hora"><span>Escolher dia e hora</span></label>
-      </div>
-      <div id="horBox" style="display:none;margin-top:10px">
+      <span class="lbl">Dia e horário</span>
+      <div id="horBox" style="margin-top:10px">
         <div class="whenrow">
           <label class="wf"><span>Dia</span><select id="dia" aria-label="Dia desejado"></select></label>
           <div class="wf"><span>Horário</span><div class="hm"><select id="hh" aria-label="Hora"></select><b>:</b><select id="mm" aria-label="Minutos"></select></div><input type="hidden" id="hora"></div>
@@ -600,7 +596,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); });
 
 const modo = () => document.querySelector("[name=modo]:checked").value;
 const pag = () => document.querySelector("[name=pag]:checked").value;
-const hor = () => document.querySelector("[name=hor]:checked").value;
+const hor = () => "hora";   // só pedido agendado: o cliente sempre escolhe dia e hora
 const cidade = () => document.querySelector("[name=cid]:checked").value;
 const aCombinar = () => modo()==="Entrega" && cidade()!==FEE_CITY;       // frete via Mais Delivery
 let loc = null;   // {lat,lng,acc} — só vale nesta visita (não é guardada)
@@ -951,11 +947,7 @@ const _open=open; open=function(){ _open(); shBody.scrollTop=0; setTimeout(scrol
 function winState(){ const t=new Date(Date.now()-4*3600000), h=t.getUTCHours()+t.getUTCMinutes()/60; return h<ENT_DE?"antes":h<ENT_ATE?"dentro":"depois"; }
 let winLast=null;
 function applyWindow(st){
-  const r=document.querySelector('input[name=hor][value=asap]'), lab=r&&r.parentNode; if(!lab) return;
-  lab.querySelector("span").textContent = st==="antes" ? "A partir das "+ENT_DE+"h" : "O quanto antes";
-  lab.style.display = st==="depois" ? "none" : "";
-  if(st==="depois" && winLast!=="depois"){      // entregas de hoje encerradas: só dá para agendar
-    const h=document.querySelector('input[name=hor][value=hora]'); h.checked=true;
+  if(st==="depois" && winLast!=="depois"){      // entregas de hoje encerradas: já abre em amanhã
     const d=$("#dia"); if(d.value===isoDate(new Date())&&d.options[1]) d.selectedIndex=1;
     update();
   }
