@@ -598,6 +598,11 @@ const cupHash=c=>sha256("ms-cupom|"+String(c||"").trim().toUpperCase());
 const CUP={rec:null,code:"",note:"",noteCls:"err"};
 const hojeBR=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 const diaBR=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
+const agoraHM=()=>new Date(Date.now()-4*3600000).toISOString().slice(11,16);
+const horaBR=h=>h.slice(0,2)+"h"+(h.slice(3)==="00"?"":h.slice(3));
+/* vencido: depois da data, ou, no último dia, depois da hora limite (se o cupom tiver) */
+const cupVenceu=r=>!!r.ate&&(hojeBR()>r.ate||(hojeBR()===r.ate&&!!r.ateh&&agoraHM()>r.ateh));
+const cupQuando=r=>diaBR(r.ate)+(r.ateh?" às "+horaBR(r.ateh):"");
 async function cupFetch(){
   try{
     const r=await fetch("https://firestore.googleapis.com/v1/projects/marciosushi/databases/(default)/documents/catalogo/cupons?key=AIzaSyB0sir3zcUGjnuVbs-3zHmYHP3KVgRo4k0",{cache:"no-store"});
@@ -605,7 +610,7 @@ async function cupFetch(){
     if(!r.ok) return null;
     const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
     const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
-    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
+    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
     return L;
   }catch(e){ return null }
 }
@@ -619,7 +624,7 @@ function cupCalc(ids){
   const R={ok:false,D:0,pct:0,msg:"",cls:""}, rec=CUP.rec; if(!rec) return R;
   R.pct=rec.pct; ids=ids||Object.keys(cart).filter(k=>cart[k]>0); if(!ids.length) return R;
   const r=document.querySelector("[name=pag]:checked"), card=!!(r&&r.value==="Cartão");
-  if(rec.ate&&hojeBR()>rec.ate){ R.msg="Este cupom venceu em "+diaBR(rec.ate)+"."; R.cls="err"; return R }
+  if(cupVenceu(rec)){ R.msg="Este cupom venceu em "+cupQuando(rec)+"."; R.cls="err"; return R }
   if(rec.pix&&card){ R.msg="Este cupom vale só no Pix ou dinheiro. Troque o pagamento para usar."; R.cls="warn"; return R }
   const cheioC=ids.reduce((a,k)=>a+cart[k]*Math.round((ITEMS[k].orig>0?ITEMS[k].orig:ITEMS[k].preco)*100),0);
   if(rec.min>0&&cheioC<Math.round(rec.min*100)){ R.msg="Pedido mínimo de "+brl(rec.min)+" em produtos para usar este cupom (faltam "+brl((Math.round(rec.min*100)-cheioC)/100)+")."; R.cls="warn"; return R }
@@ -772,7 +777,7 @@ $("#cupBtn").addEventListener("click",async()=>{
   if(!L){ CUP.note="Não consegui conferir o cupom agora. Tente de novo em instantes."; CUP.noteCls="err"; refresh(); return }
   const rec=L[cupHash(code)];
   if(!rec||!rec.ativo||!(rec.pct>0)){ CUP.note="Cupom inválido ou desativado."; CUP.noteCls="err"; refresh(); return }
-  if(rec.ate&&hojeBR()>rec.ate){ CUP.note="Este cupom venceu em "+diaBR(rec.ate)+"."; CUP.noteCls="err"; refresh(); return }
+  if(cupVenceu(rec)){ CUP.note="Este cupom venceu em "+cupQuando(rec)+"."; CUP.noteCls="err"; refresh(); return }
   CUP.rec=rec; CUP.code=code; CUP.note=""; $("#cupIn").value=code; refresh();
 });
 $("#cupIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#cupBtn").click() } });
