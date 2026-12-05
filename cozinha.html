@@ -220,6 +220,14 @@ textarea:focus,input:focus{outline:none;border-color:var(--orange)}
 .cbp .cpnew input{width:100%;padding:10px;font-size:16px;background:var(--ink2);color:var(--pearl);border:1px solid var(--line);border-radius:10px;font-family:inherit;text-transform:uppercase}
 .cbp .cpnew input#cpPct{text-transform:none}
 .cbp .cprow input[type=date]{text-transform:none}
+.cbp .cpesc{grid-column:1/-1;background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.cbp .cpesc>summary{cursor:pointer;font-size:14px;color:var(--pearl)}
+.cbp .cpesc>summary b{color:var(--orange)}
+.cbp .cpescbody{display:grid;gap:4px;margin-top:10px}
+.cbp .cpescbody .cpck.cat{font-weight:700;margin-top:8px}
+.cbp .cpescbody .cpck.sub{margin-left:26px;font-size:13px;color:var(--muted)}
+.cbp .cpescbody .cpck.sub input:disabled{opacity:.5}
+.cbp .cpescbody small{color:var(--muted);font-size:12px;margin-top:4px}
 .hdel{margin-top:10px;font-size:13px;padding:9px 14px;color:#ff8b8e;border-color:#6a2b2d}
 .hbar .hall{color:#ff8b8e;border-color:#6a2b2d}
 .prep{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto}
@@ -1060,9 +1068,9 @@ function checkOrder(raw){
       const u=nome.match(/^(.*?)\s*\(([^)]+)\)\s*$/); if(u){nome=u[1].trim();un=u[2].trim()}
       const q=parseInt(m[1],10), val=cent(m[3]); soma+=val;
       const cb=/^combo\s*(\d)$/i.exec(nome), k=cb?"Combo "+cb[1]:"";
-      if(k&&CB_BASE[k]!==undefined){ cbs.push({q,k,val}); { const pb=CB.pub&&CB.pub[k]; lin.push({q,val,full:Math.round((pb?pb.preco:CB_BASE[k])*100)}) } }
+      if(k&&CB_BASE[k]!==undefined){ cbs.push({q,k,val}); { const pb=CB.pub&&CB.pub[k]; lin.push({q,val,full:Math.round((pb?pb.preco:CB_BASE[k])*100),n:k,u:""}) } }
       else{
-        const p=precoDe(nome,un); if(p!==undefined) lin.push({q,val,full:Math.round(p*100)});
+        const p=precoDe(nome,un); if(p!==undefined) lin.push({q,val,full:Math.round(p*100),n:nome,u:un});
         if(p===undefined) iss.push(`"${nome}${un?" ("+un+")":""}" não existe no cardápio (mensagem: ${rs(val)}).`);
         else if(!(q>0)||q*Math.round(p*100)!==val) iss.push(`${q}x ${nome}${un?" ("+un+")":""}: a mensagem diz ${rs(val)}, mas o valor certo é ${rs(q*Math.round(p*100))}${q>1?` (${rs(Math.round(p*100))} cada)`:""}.`);
       }
@@ -1091,8 +1099,10 @@ function checkOrder(raw){
       if(rec.ate&&hoje>rec.ate) iss.push(`O cupom ${cup.code} venceu em ${rec.ate.slice(8,10)}/${rec.ate.slice(5,7)}.`);
       if(rec.pix&&cartao) iss.push(`O cupom ${cup.code} vale só no Pix ou dinheiro, e o pagamento é no cartão.`);
       if(rec.min>0&&cheio<Math.round(rec.min*100)) iss.push(`O cupom ${cup.code} exige pedido mínimo de ${rs(Math.round(rec.min*100))} em produtos; este pedido tem ${rs(cheio)}.`);
-      const certo=lin.reduce((a,x)=>a+Math.max(0,x.val-x.q*Math.round(x.full*(100-rec.pct)/100)),0);
-      if(cup.val!==certo) iss.push(`O desconto do cupom ${cup.code} na mensagem é ${rs(cup.val)}, mas o valor certo é ${rs(certo)}.`);
+      const el=lin.filter(x=>cpInEsc(rec.esc,x.n,x.u));
+      if(rec.esc&&rec.esc.length&&!el.length) iss.push(`O cupom ${cup.code} vale só para: ${cpEscTxt(rec.esc)}, e o pedido não tem nenhum desses itens.`);
+      const certo=el.reduce((a,x)=>a+Math.max(0,x.val-x.q*Math.round(x.full*(100-rec.pct)/100)),0);
+      if(cup.val!==certo&&!(rec.esc&&rec.esc.length&&!el.length)) iss.push(`O desconto do cupom ${cup.code} na mensagem é ${rs(cup.val)}, mas o valor certo é ${rs(certo)}.`);
     }
   }
   const exp=soma-dsc+(taxa||0);
@@ -2107,9 +2117,14 @@ function sha256(str){
 }
 const cupHash=c=>sha256("ms-cupom|"+String(c||"").trim().toUpperCase());
 
-const CP={pub:null,work:null,err:"",loaded:false,usos:{}};
+const CP={pub:null,work:null,err:"",loaded:false,usos:{},open:new Set()};
 const cpClone=x=>JSON.parse(JSON.stringify(x));
-const cpNorm=c=>({code:String(c.code||"").trim().toUpperCase(),pct:+c.pct||0,ativo:c.ativo!==false,ate:c.ate||"",min:+c.min||0,pix:!!c.pix});
+const cpNorm=c=>({code:String(c.code||"").trim().toUpperCase(),pct:+c.pct||0,ativo:c.ativo!==false,ate:c.ate||"",min:+c.min||0,pix:!!c.pix,esc:Array.isArray(c.esc)?c.esc.filter(t=>typeof t==="string"&&/^(cat|item):/.test(t)):[]});
+const CP_CATS=[["Combo","Combos"],...CATS];
+const cpCatOf=n=>/^Combo\s/i.test(n)?"Combo":(CATS.find(([p])=>n.toLowerCase().startsWith(p.toLowerCase()+" "))||[""])[0];
+const cpEscKey=(n,u)=>n+"|"+(u||"");
+const cpInEsc=(esc,n,u)=>!esc||!esc.length||esc.includes("cat:"+cpCatOf(n))||esc.includes("item:"+cpEscKey(n,u));
+const cpEscTxt=esc=>{ if(!esc||!esc.length) return "todos os produtos"; const n=esc.map(t=>t.startsWith("cat:")?(CP_CATS.find(x=>x[0]===t.slice(4))||[0,t.slice(4)])[1]:t.slice(5).split("|")[0]+(t.split("|")[1]?" ("+t.split("|")[1]+")":"")); return n.length>3?n.slice(0,2).join(", ")+" e mais "+(n.length-2):n.join(", ") };
 const cpExpired=c=>!!c.ate&&new Date(Date.now()-4*3600000).toISOString().slice(0,10)>c.ate;
 async function cpUsos(){
   try{ const r=await Promise.all(CP.pub.map(c=>dbRef.collection("historico").where("cupom","==",c.code).get())); CP.pub.forEach((c,i)=>{CP.usos[c.code]=r[i].docs.length}); cpRender() }catch(e){}
@@ -2123,6 +2138,13 @@ async function cpLoad(){
   CP.work=cpClone(CP.pub); CP.loaded=true; cpRender();
 }
 function cpSum(){ const n=CP.pub?CP.pub.filter(c=>c.ativo&&!cpExpired(c)).length:0; $("#cpSum").textContent=CP.pub?(n?`${n} no ar`:"nenhum no ar"):"" }
+function cpEscBody(c){
+  const it=PRECOS_RAW.map(([n,u])=>({n,u,cat:cpCatOf(n)})).filter(x=>x.cat);
+  return `<small>Sem nenhuma marcação, o cupom vale para todos os produtos. Marque uma categoria para valer em todos os itens dela, ou escolha itens específicos.</small>`+CP_CATS.map(([k,lab])=>{
+    const all=c.esc.includes("cat:"+k);
+    return `<label class="cpck cat"><input type="checkbox" data-esc="cat:${esc(k)}"${all?" checked":""}>${esc(lab)}</label>`+it.filter(x=>x.cat===k).map(x=>{ const t="item:"+cpEscKey(x.n,x.u); return `<label class="cpck sub"><input type="checkbox" data-esc="${esc(t)}"${all||c.esc.includes(t)?" checked":""}${all?" disabled":""}>${esc(x.n)}${x.u?" · "+esc(x.u):""}</label>` }).join("")
+  }).join("");
+}
 function cpRender(){
   const L=$("#cpList"); if(!L) return; cpSum();
   if(!CP.work){ L.innerHTML='<p class="hmsg">Carregando…</p>'; return }
@@ -2133,13 +2155,20 @@ function cpRender(){
       <label>Desconto (%)<input data-f="pct" inputmode="decimal" value="${pcShow(c.pct)}"></label>
       <label>Vale até<input data-f="ate" type="date" value="${esc(c.ate)}"></label>
       <label>Pedido mínimo (R$)<input data-f="min" inputmode="decimal" value="${c.min?String(c.min).replace(".",","):""}" placeholder="sem mínimo"></label>
+      <details class="cpesc" data-ei="${i}"${CP.open.has(i)?" open":""}><summary>Vale para: <b>${esc(cpEscTxt(c.esc))}</b></summary><div class="cpescbody">${cpEscBody(c)}</div></details>
       <div class="cprm"><label class="cpck"><input type="checkbox" data-f="pix"${c.pix?" checked":""}>Só Pix/dinheiro</label><label class="cpck"><input type="checkbox" data-f="ativo"${c.ativo?" checked":""}>Ativo</label><button class="btn ghost" type="button" data-cpdel="${i}">Excluir</button></div></div>`}).join(""):'<p class="hmsg">Nenhum cupom ainda. Crie o primeiro abaixo.</p>');
   $("#cpPub").disabled=!dirty; $("#cpPub").style.opacity=dirty?1:.5;
 }
 (()=>{
   const d=$("#cpDet"); if(!d) return;
   d.addEventListener("toggle",()=>{ if(d.open) cpLoad() });
+  $("#cpList").addEventListener("toggle",e=>{ const d=e.target.closest&&e.target.closest("[data-ei]"); if(!d) return; const k=+d.dataset.ei; if(d.open) CP.open.add(k); else CP.open.delete(k) },true);
   $("#cpList").addEventListener("change",e=>{
+    const ck=e.target.closest("[data-esc]");
+    if(ck&&CP.work){ const row=ck.closest("[data-ei]"), c=CP.work[+row.dataset.ei], t=ck.dataset.esc;
+      if(ck.checked){ if(!c.esc.includes(t)) c.esc.push(t); if(t.startsWith("cat:")){ const k=t.slice(4); c.esc=c.esc.filter(x=>!(x.startsWith("item:")&&cpCatOf(x.slice(5).split("|")[0])===k)) } }
+      else c.esc=c.esc.filter(x=>x!==t);
+      cpRender(); return }
     const i=e.target.closest("[data-f]"); if(!i||!CP.work) return; const c=CP.work[+i.closest("[data-i]").dataset.i], f=i.dataset.f;
     if(f==="pct"){ const v=cbNum(i.value); if(v>0) c.pct=Math.max(0.1,Math.min(90,Math.round(v*100)/100)) }
     else if(f==="ate") c.ate=i.value||"";
@@ -2154,7 +2183,7 @@ function cpRender(){
     if(!/^[A-Z0-9_-]{3,20}$/.test(code)){ toast("O código precisa ter de 3 a 20 letras ou números, sem espaço."); return }
     if(CP.work.some(c=>c.code===code)){ toast("Já existe um cupom com esse código."); return }
     if(!(v>0&&v<=90)){ toast("Digite o desconto em % (de 1 a 90)."); return }
-    CP.work.push({code,pct:Math.round(v*100)/100,ativo:true,ate:"",min:0,pix:false}); $("#cpCode").value=""; $("#cpPct").value=""; cpRender();
+    CP.work.push({code,pct:Math.round(v*100)/100,ativo:true,ate:"",min:0,pix:false,esc:[]}); $("#cpCode").value=""; $("#cpPct").value=""; cpRender();
   };
   $("#cpAdd").addEventListener("click",add);
   $("#cpPct").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); add() } });
@@ -2162,10 +2191,10 @@ function cpRender(){
   $("#cpPub").addEventListener("click",async()=>{
     if(!CP.work||!shared||!dbRef){ toast("Sem conexão com o banco."); return }
     if(JSON.stringify(CP.work)===JSON.stringify(CP.pub)){ toast("Nada mudou"); return }
-    const r=await askConfirm({title:"Publicar os cupons?",text:"Os clientes passam a usar estes cupons na página de pedidos agora:\n"+(CP.work.length?CP.work.map(c=>`${c.code}: −${pcShow(c.pct)}%${c.ativo?"":" (desligado)"}${c.ate?" · até "+c.ate.slice(8,10)+"/"+c.ate.slice(5,7):""}${c.min?" · mínimo "+brl(c.min):""}${c.pix?" · só Pix/dinheiro":""}`).join("\n"):"(nenhum cupom)"),ok:"Publicar"});
+    const r=await askConfirm({title:"Publicar os cupons?",text:"Os clientes passam a usar estes cupons na página de pedidos agora:\n"+(CP.work.length?CP.work.map(c=>`${c.code}: −${pcShow(c.pct)}%${c.ativo?"":" (desligado)"}${c.ate?" · até "+c.ate.slice(8,10)+"/"+c.ate.slice(5,7):""}${c.min?" · mínimo "+brl(c.min):""}${c.pix?" · só Pix/dinheiro":""} · vale para: ${cpEscTxt(c.esc)}`).join("\n"):"(nenhum cupom)"),ok:"Publicar"});
     if(!r) return;
     try{
-      const items={}; CP.work.forEach(c=>{ items[cupHash(c.code)]={pct:c.pct,ativo:c.ativo,ate:c.ate||"",min:c.min||0,pix:!!c.pix} });
+      const items={}; CP.work.forEach(c=>{ items[cupHash(c.code)]={pct:c.pct,ativo:c.ativo,ate:c.ate||"",min:c.min||0,pix:!!c.pix,esc:c.esc||[]} });
       await dbRef.collection("settings").doc("cupons").set({list:cpClone(CP.work),updatedAt:Date.now()});
       await dbRef.collection("catalogo").doc("cupons").set({items,updatedAt:Date.now()});
       CP.pub=cpClone(CP.work); cpRender(); cpUsos(); toast("Cupons publicados");

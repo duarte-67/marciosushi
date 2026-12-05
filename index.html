@@ -605,10 +605,15 @@ async function cupFetch(){
     if(!r.ok) return null;
     const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
     const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
-    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue)} });
+    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
     return L;
   }catch(e){ return null }
 }
+/* produtos do cupom: sem lista = todos; "cat:Hot Roll" = a categoria inteira; "item:Hot Roll Filadélfia|5 un" = só aquele produto */
+const escCat=(it,id)=>id.indexOf("combo")===0?"Combo":it.pre;
+const escKey=it=>(it.pre?it.pre+" ":"")+it.nome+"|"+(it.un||"");
+const inEsc=(esc,it,id)=>!esc||!esc.length||esc.indexOf("cat:"+escCat(it,id))>=0||esc.indexOf("item:"+escKey(it))>=0;
+const escTxt=esc=>{ const n=(esc||[]).map(t=>t.indexOf("cat:")===0?(t.slice(4)==="Combo"?"Combos":t.slice(4)):t.slice(5).replace("|"," (")+(t.slice(5).split("|")[1]?")":"")).map(x=>x.replace(/\($/,"").trim()); return n.length>3?n.slice(0,2).join(", ")+" e mais "+(n.length-2):n.join(", ") };
 /* desconto do cupom: vale o maior entre o cupom e o desconto do combo (por item); só nos produtos, nunca no frete */
 function cupCalc(ids){
   const R={ok:false,D:0,pct:0,msg:"",cls:""}, rec=CUP.rec; if(!rec) return R;
@@ -618,10 +623,12 @@ function cupCalc(ids){
   if(rec.pix&&card){ R.msg="Este cupom vale só no Pix ou dinheiro. Troque o pagamento para usar."; R.cls="warn"; return R }
   const cheioC=ids.reduce((a,k)=>a+cart[k]*Math.round((ITEMS[k].orig>0?ITEMS[k].orig:ITEMS[k].preco)*100),0);
   if(rec.min>0&&cheioC<Math.round(rec.min*100)){ R.msg="Pedido mínimo de "+brl(rec.min)+" em produtos para usar este cupom (faltam "+brl((Math.round(rec.min*100)-cheioC)/100)+")."; R.cls="warn"; return R }
+  const el=ids.filter(k=>inEsc(rec.esc,ITEMS[k],k));
+  if(!el.length){ R.msg="Este cupom vale só para: "+escTxt(rec.esc)+". Adicione um desses itens ao pedido para usar."; R.cls="warn"; return R }
   let Dc=0;
-  ids.forEach(k=>{ const it=ITEMS[k], baseC=Math.round((it.orig>0?it.orig:it.preco)*100), cuC=Math.round(baseC*(100-rec.pct)/100), unC=Math.round(unit(it)*100); Dc+=cart[k]*Math.max(0,unC-cuC) });
+  el.forEach(k=>{ const it=ITEMS[k], baseC=Math.round((it.orig>0?it.orig:it.preco)*100), cuC=Math.round(baseC*(100-rec.pct)/100), unC=Math.round(unit(it)*100); Dc+=cart[k]*Math.max(0,unC-cuC) });
   if(!Dc){ R.msg="Cupom "+CUP.code+": o desconto dos combos neste pedido já é maior que o do cupom."; R.cls="warn"; return R }
-  R.ok=true; R.D=Dc/100; R.msg="✓ Cupom "+CUP.code+" aplicado: você economiza "+brl(R.D)+"."; R.cls="ok"; return R;
+  R.ok=true; R.D=Dc/100; R.msg="✓ Cupom "+CUP.code+" aplicado"+(rec.esc&&rec.esc.length?" ("+escTxt(rec.esc)+")":"")+": você economiza "+brl(R.D)+"."; R.cls="ok"; return R;
 }
 function cupUi(cu){
   const m=$("#cupMsg"), txt=(cu&&cu.msg)||CUP.note, cls=(cu&&cu.msg)?cu.cls:CUP.noteCls;
