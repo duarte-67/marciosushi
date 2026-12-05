@@ -610,7 +610,7 @@ async function cupFetch(){
     if(!r.ok) return null;
     const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
     const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
-    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
+    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
     return L;
   }catch(e){ return null }
 }
@@ -776,6 +776,7 @@ $("#cupBtn").addEventListener("click",async()=>{
   const L=await cupFetch(); b.disabled=false;
   if(!L){ CUP.note="Não consegui conferir o cupom agora. Tente de novo em instantes."; CUP.noteCls="err"; refresh(); return }
   const rec=L[cupHash(code)];
+  if(rec&&rec.ativo&&rec.esg){ CUP.note="Este cupom já foi utilizado."; CUP.noteCls="err"; refresh(); return }
   if(!rec||!rec.ativo||!(rec.pct>0)){ CUP.note="Cupom inválido ou desativado."; CUP.noteCls="err"; refresh(); return }
   if(cupVenceu(rec)){ CUP.note="Este cupom venceu em "+cupQuando(rec)+"."; CUP.noteCls="err"; refresh(); return }
   CUP.rec=rec; CUP.code=code; CUP.note=""; $("#cupIn").value=code; refresh();
