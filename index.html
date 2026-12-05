@@ -208,6 +208,16 @@ footer strong{color:var(--coal)}
 .nfcwarn.show{display:block}
 .pixnote{display:none;margin-top:10px;background:rgba(46,139,87,.1);border:1.5px solid rgba(46,139,87,.55);border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.4;color:var(--coal)}
 .pixnote.show{display:block}
+.cuprow{display:flex;gap:8px}
+.cuprow input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.04em}
+.cuprow button{flex:none;border-radius:14px;padding:0 18px;font-weight:700;font-size:15px;background:var(--coal);color:var(--pearl)}
+.cuprow button:disabled{opacity:.6}
+.cupmsg{font-size:13.5px;line-height:1.4;margin-top:8px;display:none}
+.cupmsg.show{display:block}
+.cupmsg.ok{color:#1f6b41;font-weight:600}
+.cupmsg.warn{color:var(--burnt)}
+.cupmsg.err{color:#b3261e}
+.sum .cupd span:last-child{color:#1f6b41;font-weight:700}
 .pixnote.card{background:rgba(240,90,30,.08);border-color:rgba(240,90,30,.55)}
 .pixnote b{display:block;font-size:14.5px;margin-bottom:2px;color:#1f6b41}
 .pixnote.card b{color:var(--burnt)}
@@ -348,9 +358,14 @@ textarea{resize:none;min-height:68px}
       <span class="lbl" id="itensLbl">Confira seus itens</span>
       <div id="lines"></div>
 
+      <span class="lbl">Cupom de desconto</span>
+      <div class="cuprow"><input type="text" id="cupIn" placeholder="Digite seu cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"><button type="button" id="cupBtn">Aplicar</button></div>
+      <p class="cupmsg" id="cupMsg" role="status"></p>
+
       <div class="sum">
         <div id="sPcRow"><span>Total de peças</span><span id="sPc" style="color:var(--coal);font-weight:700"></span></div>
         <div><span>Subtotal</span><span id="sSub"></span></div>
+        <div id="sCupRow" class="cupd" style="display:none"><span id="sCupL">Cupom</span><span id="sCup"></span></div>
         <div id="sDelRow"><span>Taxa de entrega</span><span id="sDel"></span></div>
         <div class="tot"><span id="sTotL">Total</span><span id="sTot"></span></div>
       </div>
@@ -559,6 +574,62 @@ function ctl(id, small){
   return `<div class="step"><button data-a="dec" data-id="${id}" aria-label="Remover">−</button><span>${q}</span><button data-a="inc" data-id="${id}" aria-label="Adicionar mais">+</button></div>`;
 }
 
+/* SHA-256 (hex): os códigos de cupom ficam embaralhados no banco público */
+function sha256(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=new TextEncoder().encode(str), l=b.length, n=((l+9+63)>>6)<<6, m=new Uint8Array(n); m.set(b); m[l]=0x80;
+  const dv=new DataView(m.buffer); dv.setUint32(n-8,Math.floor(l*8/4294967296)); dv.setUint32(n-4,(l*8)>>>0);
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]; const w=new Array(64), R=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n;o+=64){
+    for(let i=0;i<16;i++) w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){ const a=R(w[i-15],7)^R(w[i-15],18)^(w[i-15]>>>3), c=R(w[i-2],17)^R(w[i-2],19)^(w[i-2]>>>10); w[i]=(w[i-16]+a+w[i-7]+c)>>>0 }
+    let [a,b2,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){
+      const t1=(hh+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0, t2=((R(a,2)^R(a,13)^R(a,22))+((a&b2)^(a&c)^(b2&c)))>>>0;
+      hh=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b2; b2=a; a=(t1+t2)>>>0;
+    }
+    h=[a,b2,c,d,e,f,g,hh].map((v,i)=>(h[i]+v)>>>0);
+  }
+  return h.map(v=>v.toString(16).padStart(8,"0")).join("");
+}
+const cupHash=c=>sha256("ms-cupom|"+String(c||"").trim().toUpperCase());
+
+/* ---------- cupom de desconto: a lista fica em catalogo/cupons (público), mas com os códigos embaralhados; a cozinha confere o valor ---------- */
+const CUP={rec:null,code:"",note:"",noteCls:"err"};
+const hojeBR=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
+const diaBR=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
+async function cupFetch(){
+  try{
+    const r=await fetch("https://firestore.googleapis.com/v1/projects/marciosushi/databases/(default)/documents/catalogo/cupons?key=AIzaSyB0sir3zcUGjnuVbs-3zHmYHP3KVgRo4k0",{cache:"no-store"});
+    if(r.status===404) return {};
+    if(!r.ok) return null;
+    const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
+    const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
+    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue)} });
+    return L;
+  }catch(e){ return null }
+}
+/* desconto do cupom: vale o maior entre o cupom e o desconto do combo (por item); só nos produtos, nunca no frete */
+function cupCalc(ids){
+  const R={ok:false,D:0,pct:0,msg:"",cls:""}, rec=CUP.rec; if(!rec) return R;
+  R.pct=rec.pct; ids=ids||Object.keys(cart).filter(k=>cart[k]>0); if(!ids.length) return R;
+  const r=document.querySelector("[name=pag]:checked"), card=!!(r&&r.value==="Cartão");
+  if(rec.ate&&hojeBR()>rec.ate){ R.msg="Este cupom venceu em "+diaBR(rec.ate)+"."; R.cls="err"; return R }
+  if(rec.pix&&card){ R.msg="Este cupom vale só no Pix ou dinheiro. Troque o pagamento para usar."; R.cls="warn"; return R }
+  const cheioC=ids.reduce((a,k)=>a+cart[k]*Math.round((ITEMS[k].orig>0?ITEMS[k].orig:ITEMS[k].preco)*100),0);
+  if(rec.min>0&&cheioC<Math.round(rec.min*100)){ R.msg="Pedido mínimo de "+brl(rec.min)+" em produtos para usar este cupom (faltam "+brl((Math.round(rec.min*100)-cheioC)/100)+")."; R.cls="warn"; return R }
+  let Dc=0;
+  ids.forEach(k=>{ const it=ITEMS[k], baseC=Math.round((it.orig>0?it.orig:it.preco)*100), cuC=Math.round(baseC*(100-rec.pct)/100), unC=Math.round(unit(it)*100); Dc+=cart[k]*Math.max(0,unC-cuC) });
+  if(!Dc){ R.msg="Cupom "+CUP.code+": o desconto dos combos neste pedido já é maior que o do cupom."; R.cls="warn"; return R }
+  R.ok=true; R.D=Dc/100; R.msg="✓ Cupom "+CUP.code+" aplicado: você economiza "+brl(R.D)+"."; R.cls="ok"; return R;
+}
+function cupUi(cu){
+  const m=$("#cupMsg"), txt=(cu&&cu.msg)||CUP.note, cls=(cu&&cu.msg)?cu.cls:CUP.noteCls;
+  m.textContent=txt; m.className="cupmsg"+(txt?" show "+cls:"");
+  $("#cupBtn").textContent=CUP.rec?"Remover":"Aplicar"; $("#cupIn").disabled=!!CUP.rec;
+  const row=$("#sCupRow"); row.style.display=cu&&cu.ok?"":"none"; if(cu&&cu.ok){ $("#sCupL").textContent="Cupom "+CUP.code+" (−"+String(Math.round(cu.pct*100)/100).replace(".",",")+"%)"; $("#sCup").textContent="−"+brl(cu.D) }
+}
+
 /* desconto dos combos vale só no Pix ou dinheiro: no cartão, valor cheio */
 function unit(it){ const r=document.querySelector("[name=pag]:checked"); return (it.pct && r && r.value==="Cartão") ? it.orig : it.preco; }
 function refresh(){
@@ -572,7 +643,7 @@ function refresh(){
   const n = ids.reduce((a,k)=>a+cart[k],0);
   const sub = ids.reduce((a,k)=>a+cart[k]*unit(ITEMS[k]),0);
   $("#bCount").textContent = n;
-  $("#bTotal").textContent = brl(sub);
+  $("#bTotal").textContent = brl(sub-cupCalc(ids).D);
   $("#bar").classList.toggle("show", n>0);
   renderSheet(ids, sub);
 }
@@ -626,13 +697,14 @@ function renderSheet(ids, sub){
   $("#sDelRow").style.display = ent ? "" : "none";
   const del = feeNow(), comb = aCombinar();
   { const pt=pecasTotal(ids); $("#sPc").textContent=pt; $("#sPcRow").style.display=pt?"":"none"; }
+  const cu=cupCalc(ids); cupUi(cu);
   $("#sSub").textContent = brl(sub);
   $("#sDel").textContent = comb ? "A combinar" : brl(del);
   $("#sTotL").textContent = comb ? "Total (sem o frete)" : "Total";
-  $("#sTot").textContent = brl(sub+del);
+  $("#sTot").textContent = brl(sub-cu.D+del);
   $("#cidNote").textContent = comb ? "Em "+OUTRA_CID+" a entrega é feita pelo Mais Delivery. O frete varia e combinamos o valor com você pelo WhatsApp." : "Entrega em "+FEE_CITY+" · taxa de "+brl(DELIVERY_FEE)+".";
   const nIt = ids.reduce((a,k)=>a+cart[k],0);
-  $("#tsTxt").textContent = `🛒 ${nIt} ${nIt===1?"item":"itens"} · ${brl(sub+del)}${comb?" + frete":""}`;
+  $("#tsTxt").textContent = `🛒 ${nIt} ${nIt===1?"item":"itens"} · ${brl(sub-cu.D+del)}${comb?" + frete":""}`;
   update(ids, sub, del);
   setTimeout(scrollHint,0);
 }
@@ -643,6 +715,7 @@ const MSG = {
   item:      (q,nome,un,total) => `${q}x ${nome}${un?" ("+un+")":""} — ${total}`,
   entrega:   "Entrega",
   total:     "*Total:*",
+  cupom:     "*Cupom:*",
   pecas:     "*Total de peças:*",
   nome:      "*Nome:*",
   endereco:  "*Endereço:*",
@@ -668,8 +741,10 @@ function message(ids, sub, del){
   });
   { const pt=pecasTotal(ids); if(pt) L.push("", `${MSG.pecas} ${pt}`); }
   L.push("");
-  if(aCombinar()){ L.push(`${MSG.entrega}: a combinar (Mais Delivery)`); L.push(`${MSG.total} ${brl(sub)} + frete`, ""); }
-  else { if(modo()==="Entrega") L.push(`${MSG.entrega}: ${brl(del)}`); L.push(`${MSG.total} ${brl(sub+del)}`, ""); }
+  const cu=cupCalc(ids);
+  if(cu.ok) L.push(`${MSG.cupom} ${CUP.code} (${String(Math.round(cu.pct*100)/100).replace(".",",")}%) — −${brl(cu.D)}`);
+  if(aCombinar()){ L.push(`${MSG.entrega}: a combinar (Mais Delivery)`); L.push(`${MSG.total} ${brl(sub-cu.D)} + frete`, ""); }
+  else { if(modo()==="Entrega") L.push(`${MSG.entrega}: ${brl(del)}`); L.push(`${MSG.total} ${brl(sub-cu.D+del)}`, ""); }
   L.push(`${MSG.nome} ${$("#nome").value.trim()}`);
   L.push(modo()==="Entrega" ? `${MSG.endereco} ${$("#end").value.trim()} — ${cidade()}${aCombinar()?" (Mais Delivery)":""}` : MSG.retirada);
   if(modo()==="Entrega" && loc) L.push(`${MSG.localizacao} ${mapsUrl(loc)}`);
@@ -679,6 +754,21 @@ function message(ids, sub, del){
   L.push("", MSG.fecho);
   return L.join("\n");
 }
+
+$("#cupIn").addEventListener("input",()=>{ CUP.note=""; cupUi(cupCalc()) });
+$("#cupBtn").addEventListener("click",async()=>{
+  if(CUP.rec){ CUP.rec=null; CUP.code=""; CUP.note=""; $("#cupIn").value=""; refresh(); return }
+  const code=$("#cupIn").value.trim().toUpperCase().replace(/\s+/g,"");
+  if(!code){ CUP.note="Digite o código do cupom."; CUP.noteCls="err"; cupUi(); return }
+  const b=$("#cupBtn"); b.disabled=true; b.textContent="Conferindo…";
+  const L=await cupFetch(); b.disabled=false;
+  if(!L){ CUP.note="Não consegui conferir o cupom agora. Tente de novo em instantes."; CUP.noteCls="err"; refresh(); return }
+  const rec=L[cupHash(code)];
+  if(!rec||!rec.ativo||!(rec.pct>0)){ CUP.note="Cupom inválido ou desativado."; CUP.noteCls="err"; refresh(); return }
+  if(rec.ate&&hojeBR()>rec.ate){ CUP.note="Este cupom venceu em "+diaBR(rec.ate)+"."; CUP.noteCls="err"; refresh(); return }
+  CUP.rec=rec; CUP.code=code; CUP.note=""; $("#cupIn").value=code; refresh();
+});
+$("#cupIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#cupBtn").click() } });
 
 /* ---------- agendamento: escolher o dia e a hora (até 30 dias à frente) ---------- */
 const ENT_DE=17, ENT_ATE=23;   // entregas e retiradas: das 17h às 23h (o pedido pode ser feito a qualquer hora e para qualquer dia)
