@@ -610,7 +610,7 @@ async function cupFetch(){
     if(!r.ok) return null;
     const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
     const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
-    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
+    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),frete:!!(f.frete&&f.frete.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
     return L;
   }catch(e){ return null }
 }
@@ -628,6 +628,12 @@ function cupCalc(ids){
   if(rec.pix&&card){ R.msg="Este cupom vale só no Pix ou dinheiro. Troque o pagamento para usar."; R.cls="warn"; return R }
   const cheioC=ids.reduce((a,k)=>a+cart[k]*Math.round((ITEMS[k].orig>0?ITEMS[k].orig:ITEMS[k].preco)*100),0);
   if(rec.min>0&&cheioC<Math.round(rec.min*100)){ R.msg="Pedido mínimo de "+brl(rec.min)+" em produtos para usar este cupom (faltam "+brl((Math.round(rec.min*100)-cheioC)/100)+")."; R.cls="warn"; return R }
+  if(rec.frete){      // frete grátis: o desconto é o valor da entrega (só entrega na cidade com taxa fixa)
+    if(modo()!=="Entrega"){ R.msg="Este cupom é de frete grátis e vale só para entrega. Troque para “Entrega” para usar."; R.cls="warn"; return R }
+    if(aCombinar()){ R.msg="Este cupom de frete grátis vale só para entregas em "+FEE_CITY+" (nas outras cidades o frete é combinado com a Mais Delivery)."; R.cls="warn"; return R }
+    const fee=feeNow(); if(!(fee>0)){ R.msg="Não há taxa de entrega para descontar neste pedido."; R.cls="warn"; return R }
+    R.ok=true; R.frete=true; R.pct=0; R.D=fee; R.msg="✓ Cupom "+CUP.code+" aplicado: frete grátis, você economiza "+brl(fee)+"."; R.cls="ok"; return R;
+  }
   const el=ids.filter(k=>inEsc(rec.esc,ITEMS[k],k));
   if(!el.length){ R.msg="Este cupom vale só para: "+escTxt(rec.esc)+". Adicione um desses itens ao pedido para usar."; R.cls="warn"; return R }
   let Dc=0;
@@ -639,7 +645,7 @@ function cupUi(cu){
   const m=$("#cupMsg"), txt=(cu&&cu.msg)||CUP.note, cls=(cu&&cu.msg)?cu.cls:CUP.noteCls;
   m.textContent=txt; m.className="cupmsg"+(txt?" show "+cls:"");
   $("#cupBtn").textContent=CUP.rec?"Remover":"Aplicar"; $("#cupIn").disabled=!!CUP.rec;
-  const row=$("#sCupRow"); row.style.display=cu&&cu.ok?"":"none"; if(cu&&cu.ok){ $("#sCupL").textContent="Cupom "+CUP.code+" (−"+String(Math.round(cu.pct*100)/100).replace(".",",")+"%)"; $("#sCup").textContent="−"+brl(cu.D) }
+  const row=$("#sCupRow"); row.style.display=cu&&cu.ok?"":"none"; if(cu&&cu.ok){ $("#sCupL").textContent="Cupom "+CUP.code+(cu.frete?" (frete grátis)":" (−"+String(Math.round(cu.pct*100)/100).replace(".",",")+"%)"); $("#sCup").textContent="−"+brl(cu.D) }
 }
 
 /* desconto dos combos vale só no Pix ou dinheiro: no cartão, valor cheio */
@@ -655,7 +661,7 @@ function refresh(){
   const n = ids.reduce((a,k)=>a+cart[k],0);
   const sub = ids.reduce((a,k)=>a+cart[k]*unit(ITEMS[k]),0);
   $("#bCount").textContent = n;
-  $("#bTotal").textContent = brl(sub-cupCalc(ids).D);
+  { const cb=cupCalc(ids); $("#bTotal").textContent = brl(sub-(cb.frete?0:cb.D)); }
   $("#bar").classList.toggle("show", n>0);
   renderSheet(ids, sub);
 }
@@ -754,7 +760,7 @@ function message(ids, sub, del){
   { const pt=pecasTotal(ids); if(pt) L.push("", `${MSG.pecas} ${pt}`); }
   L.push("");
   const cu=cupCalc(ids);
-  if(cu.ok) L.push(`${MSG.cupom} ${CUP.code} (${String(Math.round(cu.pct*100)/100).replace(".",",")}%) — −${brl(cu.D)}`);
+  if(cu.ok) L.push(`${MSG.cupom} ${CUP.code} (${cu.frete?"frete grátis":String(Math.round(cu.pct*100)/100).replace(".",",")+"%"}) — −${brl(cu.D)}`);
   if(aCombinar()){ L.push(`${MSG.entrega}: a combinar (Mais Delivery)`); L.push(`${MSG.total} ${brl(sub-cu.D)} + frete`, ""); }
   else { if(modo()==="Entrega") L.push(`${MSG.entrega}: ${brl(del)}`); L.push(`${MSG.total} ${brl(sub-cu.D+del)}`, ""); }
   L.push(`${MSG.nome} ${$("#nome").value.trim()}`);
@@ -777,7 +783,7 @@ $("#cupBtn").addEventListener("click",async()=>{
   if(!L){ CUP.note="Não consegui conferir o cupom agora. Tente de novo em instantes."; CUP.noteCls="err"; refresh(); return }
   const rec=L[cupHash(code)];
   if(rec&&rec.ativo&&rec.esg){ CUP.note="Este cupom já foi utilizado."; CUP.noteCls="err"; refresh(); return }
-  if(!rec||!rec.ativo||!(rec.pct>0)){ CUP.note="Cupom inválido ou desativado."; CUP.noteCls="err"; refresh(); return }
+  if(!rec||!rec.ativo||!(rec.pct>0||rec.frete)){ CUP.note="Cupom inválido ou desativado."; CUP.noteCls="err"; refresh(); return }
   if(cupVenceu(rec)){ CUP.note="Este cupom venceu em "+cupQuando(rec)+"."; CUP.noteCls="err"; refresh(); return }
   CUP.rec=rec; CUP.code=code; CUP.note=""; $("#cupIn").value=code; refresh();
 });
