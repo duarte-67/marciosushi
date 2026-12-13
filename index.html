@@ -1163,7 +1163,7 @@ storeStatus(); setInterval(storeStatus, 30000);
   }catch(e){}
 })();
 
-/* ---------- estatísticas anônimas de uso (sem nome, telefone ou endereço) ---------- */
+/* ---------- estatísticas de uso (sem telefone nem endereço; só quem ENVIA o pedido guarda o nome e a cidade da entrega/retirada) ---------- */
 (()=>{
   try{
     const q=new URLSearchParams(location.search);
@@ -1219,7 +1219,10 @@ storeStatus(); setInterval(storeStatus, 30000);
     if(e.target.closest&&e.target.closest("#openCart")) S.cartOpen=true;
   },true);
   const sendBtn=document.getElementById("send");
-  if(sendBtn) sendBtn.addEventListener("click",()=>{ if(sendBtn.href.indexOf("wa.me")>-1){ S.sent=true; flush() } });
+  if(sendBtn) sendBtn.addEventListener("click",()=>{ if(sendBtn.href.indexOf("wa.me")>-1){
+    S.sent=true;
+    try{ const nm=($("#nome").value||"").replace(/\s+/g," ").trim().slice(0,60); if(nm) S.nome=nm; S.ent=modo()==="Entrega"?cidade():"Retirada" }catch(e){}
+    flush() } });
   const fv=v=>typeof v==="number"?{integerValue:String(Math.round(v))}:typeof v==="boolean"?{booleanValue:v}:typeof v==="string"?{stringValue:v}:{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fv(x)]))}};
   let last="";
   function flush(){
