@@ -254,6 +254,64 @@ textarea{resize:none;min-height:68px}
 .wshort{margin:0;text-align:center;font-size:12.5px;line-height:1.35;color:var(--coal)}
 .wnote{margin-top:16px;background:rgba(240,90,30,.08);border:1px solid rgba(240,90,30,.28);border-radius:12px;padding:10px 12px;text-align:left;font-size:12.5px;line-height:1.4;color:var(--coal)}
 .wnote b{display:block;font-size:13.5px;color:var(--burnt);margin-bottom:2px}
+
+/* ===== v2 · redesenho com base em UX (Gestalt, hierarquia, Hick, Fitts, leitura em F/Z) ===== */
+/* Z: logo → status → ação principal. Status e horário juntos (proximidade); a ação fica separada e grande */
+.hero{padding:22px 0 30px}
+.hero .wrap{gap:12px}
+.logo{width:min(230px,58vw)}
+.hoursnote{margin-top:-6px}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;min-height:52px;padding:0 30px;border-radius:99px;background:var(--orange);color:#fff;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 12px 24px -12px rgba(200,67,18,.75);transition:transform .15s,background .15s}
+.cta:active{transform:scale(.97);background:var(--burnt)}
+/* Fitts: alvos de toque de 44px ou mais */
+.nav .scroll{padding:8px 18px}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 17px;font-size:15px}
+/* hierarquia: título forte, texto de apoio discreto, recheio só quando pedido */
+.sec h2{font-size:30px;line-height:1.1}
+.sec .intro{color:#55524f}
+.sec .intro.clamp{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}
+.introbtn{display:block;margin:0 0 4px;min-height:44px;padding:0;font-size:14px;font-weight:700;color:var(--burnt);text-decoration:underline;text-underline-offset:3px}
+/* linhas do cardápio: esquerda = o que é · direita = quanto custa e como pedir */
+.row{grid-template-columns:1fr auto;grid-template-areas:"nm pr" "ds ctl";gap:6px 14px;padding:16px;align-items:start}
+.row .nm{grid-area:nm;font-size:16.5px;font-weight:700;line-height:1.25}
+.row .pr{grid-area:pr;font-size:19px;line-height:1.1}
+.row .ds{grid-area:ds;align-self:center;font-size:13.5px;line-height:1.4;max-width:46ch}
+.row .ctl{grid-area:ctl;align-self:end;justify-self:end}
+.add{min-height:44px;min-width:116px;padding:0 20px;font-size:15px}
+.step{min-height:44px}
+.step button{width:46px;height:44px;font-size:22px}
+.step span{min-width:30px;font-size:16px}
+.row.has{background:#fff;box-shadow:inset 4px 0 0 var(--orange)}
+/* combos: foto em destaque (figura/fundo), nome e preço na mesma linha, ação em largura total */
+.row.combo{grid-template-areas:"img img" "nm pr" "ds ds" "ctl ctl";position:relative}
+.row.combo .cimg{grid-area:img}
+.row.combo .nm{grid-area:nm;font-family:var(--serif);font-size:22px;font-weight:600}
+.row.combo .pr{grid-area:pr;font-size:22px}
+.row.combo .ds{grid-area:ds;max-width:none}
+.row.combo .ctl{grid-area:ctl;justify-self:stretch}
+.row.combo .add{width:100%}
+.row.combo .step{width:100%;justify-content:space-between}
+.row.combo .step button{flex:0 0 64px}
+.row.combo .star{position:absolute;top:26px;left:28px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.cs{font-size:13px}
+/* barra do carrinho */
+.bar button{min-height:58px;font-size:17px}
+/* pedido: etapas numeradas, cada grupo num cartão (região comum) */
+#formArea{counter-reset:stp}
+.grp{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 14px 16px;margin-top:12px}
+.grp .lbl{margin:0 0 10px}
+.grp .lbl.sub{margin:16px 0 8px;font-size:11.5px}
+.lbl.stp{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--coal)}
+.lbl.stp::before{counter-increment:stp;content:counter(stp);flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--coal);color:var(--pearl);font-size:13px;font-weight:700}
+.grp .seg span{background:var(--pearl);min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.grp .seg input:checked+span{background:#fde7db;border-color:var(--orange);color:var(--burnt);font-weight:700}
+.grp input[type=text],.grp input[type=time],.grp textarea,.grp .wf select{background:var(--pearl)}
+.grp .cuprow input{min-height:48px}
+.grp .cuprow button{min-height:48px}
+.li .step{transform:none}
+.sh-foot .send{min-height:56px;font-size:17px}
+.padrao{margin-top:34px}
+.padrao h2{font-size:23px}
 </style>
 </head>
 <body>
@@ -264,6 +322,7 @@ textarea{resize:none;min-height:68px}
     <div class="tag">Feito na hora · Pedido pelo WhatsApp</div>
     <div class="open" id="storeStatus">Pedidos abertos</div>
     <div class="hoursnote" id="hoursNote">🕒 Entregas e retiradas das 17h às 23h · agende para qualquer dia</div>
+    <a class="cta" id="cta" href="#combo">Escolher meus sushis <span aria-hidden="true">↓</span></a>
   </div>
 </header>
 
@@ -271,14 +330,16 @@ textarea{resize:none;min-height:68px}
 
 <section class="again" id="again" hidden aria-label="Seus últimos pedidos"></section>
 
+
+
+<main class="wrap" id="menu"></main>
+
 <section class="padrao" aria-label="Nosso padrão"><div class="box">
   <small>O padrão Márcio Sushi</small>
   <h2>Só trabalhamos com produto de primeira.</h2>
   <p>Cada peça é pensada para ser uma experiência, e não apenas uma refeição. Do salmão à alga, tudo é selecionado, porque a diferença de um sushi bem feito está nos detalhes que você sente na primeira mordida. Nosso salmão é o Salmão Atlântico chileno, de primeira: sabor delicado e aquela textura amanteigada que só um peixe de origem escolhida entrega.</p>
   <ul><li><span>🌿</span>Alga<br>selecionada</li><li><span>🐟</span>Salmão Atlântico<br>chileno</li><li><span>🍣</span>Ingredientes<br>de primeira</li></ul>
 </div></section>
-
-<main class="wrap" id="menu"></main>
 
 <div class="lh" id="lh" role="dialog" aria-modal="true" aria-labelledby="lhT"><div class="box"><h3 id="lhT"></h3><p id="lhP"></p><div id="lhIn"></div><ol id="lhS"></ol><div class="tip" id="lhTip" style="display:none"></div><div class="lhb"><button type="button" class="lhpri" id="lhRetry">Tentar de novo</button><button type="button" class="lhsec" id="lhType">Prefiro digitar o endereço</button></div></div></div>
 
@@ -312,56 +373,56 @@ textarea{resize:none;min-height:68px}
     <button type="button" class="topsum" id="topSum" aria-label="Ir para a conferência dos itens"><span id="tsTxt"></span><span class="go">ver itens ↓</span></button>
 
     <div id="formArea">
-      <span class="lbl">Como vai receber?</span>
+      <div class="grp"><span class="lbl stp">Como vai receber?</span>
       <div class="seg" id="modo">
         <label><input type="radio" name="modo" value="Entrega" checked><span>Entrega</span></label>
         <label><input type="radio" name="modo" value="Retirada"><span>Retirada</span></label>
-      </div>
+      </div></div>
 
-      <span class="lbl">Seu nome</span>
-      <input type="text" id="nome" placeholder="Como podemos te chamar?" autocomplete="name">
+      <div class="grp"><span class="lbl stp">Seu nome</span>
+      <input type="text" id="nome" placeholder="Como podemos te chamar?" autocomplete="name"></div>
 
-      <div id="endBox">
-        <span class="lbl">Cidade da entrega</span>
+      <div class="grp" id="endBox">
+        <span class="lbl stp">Cidade da entrega</span>
         <div class="seg" id="cid">
           <label><input type="radio" name="cid" value="Fátima do Sul" checked><span>Fátima do Sul</span></label>
           <label><input type="radio" name="cid" value="Vicentina"><span>Vicentina</span></label>
         </div>
         <p class="note" id="cidNote" style="text-align:left;margin-top:8px"></p>
-        <span class="lbl">Sua localização · recomendado</span>
+        <span class="lbl sub">Sua localização · recomendado</span>
         <button type="button" class="locbtn" id="locBtn"><span class="pin">📍</span><span id="locTxt">Usar minha localização atual</span></button>
         <p class="note" id="locNote" style="text-align:left;margin-top:8px">O entregador abre direto no Google Maps e chega sem precisar perguntar nada.</p>
-        <span class="lbl">Endereço de entrega</span>
+        <span class="lbl sub">Endereço de entrega</span>
         <textarea id="end" placeholder="Rua, número, bairro e ponto de referência"></textarea>
       </div>
 
-      <span class="lbl">Dia e horário</span>
+      <div class="grp"><span class="lbl stp">Dia e horário</span>
       <div id="horBox" style="margin-top:10px">
         <div class="whenrow">
           <label class="wf"><span>Dia</span><select id="dia" aria-label="Dia desejado"></select></label>
           <div class="wf"><span>Horário</span><div class="hm"><select id="hh" aria-label="Hora"></select><b>:</b><select id="mm" aria-label="Minutos"></select></div><input type="hidden" id="hora"></div>
         </div>
         <p class="note" id="horNote" style="text-align:left;margin-top:8px">Para hoje. Confirmamos a disponibilidade pelo WhatsApp.</p>
-      </div>
+      </div></div>
 
-      <span class="lbl">Pagamento</span>
+      <div class="grp"><span class="lbl stp">Pagamento</span>
       <div class="seg" id="pag">
         <label><input type="radio" name="pag" value="Pix" checked><span>Pix</span></label>
         <label><input type="radio" name="pag" value="Cartão"><span>Cartão<small class="nfc">só aproximação</small></span></label>
         <label><input type="radio" name="pag" value="Dinheiro"><span>Dinheiro</span></label>
       </div>
       <div class="pixnote" id="pixNote" role="note"></div>
-      <div class="nfcwarn" id="nfcWarn" role="note"><b>📲 Cartão somente por aproximação</b>Nossa maquininha aceita apenas cartão ou celular por aproximação. <u>Não aceitamos cartão de inserir (com chip e senha).</u></div>
+      <div class="nfcwarn" id="nfcWarn" role="note"><b>📲 Cartão somente por aproximação</b>Nossa maquininha aceita apenas cartão ou celular por aproximação. <u>Não aceitamos cartão de inserir (com chip e senha).</u></div></div>
 
-      <span class="lbl">Observações (opcional)</span>
-      <textarea id="obs" placeholder="Ex.: sem cebolinha, enviar shoyu extra…"></textarea>
+      <div class="grp"><span class="lbl">Observações (opcional)</span>
+      <textarea id="obs" placeholder="Ex.: sem cebolinha, enviar shoyu extra…"></textarea></div>
 
-      <span class="lbl" id="itensLbl">Confira seus itens</span>
-      <div id="lines"></div>
+      <div class="grp"><span class="lbl" id="itensLbl">Confira seus itens</span>
+      <div id="lines"></div></div>
 
-      <span class="lbl">Cupom de desconto</span>
+      <div class="grp"><span class="lbl">Cupom de desconto</span>
       <div class="cuprow"><input type="text" id="cupIn" placeholder="Digite seu cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"><button type="button" id="cupBtn">Aplicar</button></div>
-      <p class="cupmsg" id="cupMsg" role="status"></p>
+      <p class="cupmsg" id="cupMsg" role="status"></p></div>
 
       <div class="sum">
         <div id="sPcRow"><span>Total de peças</span><span id="sPc" style="color:var(--coal);font-weight:700"></span></div>
@@ -547,6 +608,13 @@ MENU.forEach(s=>{
   sec.className="sec"; sec.id=s.id;
   sec.innerHTML = `<h2>${s.nome}${s.sub?`<small>${s.sub.replace(s.nome,"")}</small>`:""}</h2><div class="rule"></div>${s.intro?`<p class="intro">${s.intro}</p>`:""}<div class="card"></div>`;
   const card = sec.querySelector(".card");
+  const ip = sec.querySelector(".intro");
+  if(ip && s.intro.length>110){      // texto longo: 2 linhas + "Ler mais" (menos ruído, nada some)
+    ip.classList.add("clamp");
+    const tb = document.createElement("button"); tb.type="button"; tb.className="introbtn"; tb.textContent="Ler mais"; tb.setAttribute("aria-expanded","false");
+    tb.addEventListener("click",()=>{ const c=ip.classList.toggle("clamp"); tb.textContent=c?"Ler mais":"Ler menos"; tb.setAttribute("aria-expanded",c?"false":"true"); });
+    ip.insertAdjacentElement("afterend",tb);
+  }
   const um = (s.un||"").match(/^(\d+)\s*un/i);
   const unTxt = um ? `<span class="un">${um[1]} ${+um[1]===1?"unidade":"unidades"}</span>` : "";
   s.itens.forEach((it,i)=>{
@@ -570,6 +638,7 @@ MENU.forEach(s=>{
   menu.appendChild(sec);
 });
 // subtítulos duplicados (ex.: "Tradicionais · 5 un") ficam como estão
+$("#cta").addEventListener("click",e=>{ e.preventDefault(); setActive(MENU[0].id,true); goTo(MENU[0].id); });
 
 function ctl(id, small){
   const q = cart[id]||0;
