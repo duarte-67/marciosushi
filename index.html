@@ -499,15 +499,15 @@ const MENU = [
  {id:"hot", nome:"Hot Rolls", sub:"", un:"5 un",
   intro:"Crocantes por fora, cremosos por dentro. Fritos perto da hora da entrega para chegarem quentes e no ponto.",
   itens:[
-  ["Filadélfia",21,1,"Salmão e cream cheese, empanados e fritos: quente, crocante e cremoso."],
-  ["Salmão + Kani",21,0,"Salmão, cream cheese e kani, empanados e fritos."]]},
+  ["Filadélfia",21,1,"Salmão e cream cheese, empanados e fritos: quente, crocante e cremoso.","img/hot-filadelfia.jpg"],
+  ["Salmão + Kani",21,0,"Salmão, cream cheese e kani, empanados e fritos.","img/hot-salmao-kani.jpg"]]},
  {id:"hote", nome:"Hot Rolls Especiais", sub:"", un:"5 un",
   intro:"O hot roll com cobertura: cada versão ganha um acabamento que muda toda a experiência, do doce picante da geleia de pimenta à crocância da couve.",
   itens:[
-  ["Geleia de Pimenta",24,1,"Salmão e cream cheese, com geleia de pimenta levemente adocicada por cima."],
-  ["Salmão Batidinho",24,0,"Salmão e cream cheese, cobertos com salmão batido e cebolinha."],
+  ["Geleia de Pimenta",24,1,"Salmão e cream cheese, com geleia de pimenta levemente adocicada por cima.","img/hote-geleia.jpg"],
+  ["Salmão Batidinho",24,0,"Salmão e cream cheese, cobertos com salmão batido e cebolinha.","img/hote-batidinho.jpg"],
   ["Salmão Grelhado",24,0,"Salmão e cream cheese, cobertos com salmão grelhado e cebolinha."],
-  ["Couve Crispy",23,0,"Salmão e cream cheese, com cobertura de couve crocante."]]},
+  ["Couve Crispy",23,0,"Salmão e cream cheese, com cobertura de couve crocante.","img/hote-couve.jpg"]]},
  {id:"joy", nome:"Joy", sub:"", un:"1 un",
   intro:"Uma peça só, feita para ser saboreada inteira, de uma vez. Cada Joy é um pequeno bocado de sabor, ótimo para provar várias combinações.",
   itens:[
@@ -623,10 +623,10 @@ MENU.forEach(s=>{
     const row = document.createElement("div");
     row.className="row"; row.id="r-"+id;
     row.innerHTML = it[4] ? `
-      <img class="cimg" src="${it[4]}" alt="${it[0]} (foto real)" loading="lazy" width="800" height="502">
-      <div class="nm">${it[0]}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
+      <img class="cimg" src="${it[4]}" alt="${(it[5]?"":(PRE[s.id]||"")+" ")}${it[0]} (foto real)" loading="lazy" width="800" height="502">
+      <div class="nm">${it[0]}${it[5]?"":unTxt}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
       <div class="pr">${brl(it[1])}</div>
-      <div class="ds"><b class="cs">${it[3]}</b><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul></div>
+      <div class="ds">${it[5]?`<b class="cs">${it[3]}</b><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul>`:it[3]}</div>
       <div class="ctl"></div>` : `
       <div class="nm">${it[0]}${unTxt}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
       <div class="pr">${brl(it[1])}</div>
