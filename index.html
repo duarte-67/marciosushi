@@ -104,7 +104,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .card{background:var(--pearl);border-radius:20px;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px -18px rgba(28,27,26,.35);overflow:hidden}
 .row{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:16px 18px;align-items:center}
 .row+.row{border-top:1px solid var(--line)}
-.row .nm{font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row .nm{font-weight:600;font-size:16px;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.row .nm .un{font-family:var(--sans,inherit);font-size:12.5px;font-weight:700;color:var(--burnt);background:#fde7db;border-radius:99px;padding:3px 10px;white-space:nowrap;letter-spacing:.01em}
 .star{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pearl);background:var(--orange);border-radius:99px;padding:3px 8px}
 .row .ds{grid-column:1;font-size:13px;color:var(--muted)}
 .row .pr{font-family:var(--serif);font-weight:600;font-size:18px;text-align:right;white-space:nowrap}
@@ -546,6 +547,8 @@ MENU.forEach(s=>{
   sec.className="sec"; sec.id=s.id;
   sec.innerHTML = `<h2>${s.nome}${s.sub?`<small>${s.sub.replace(s.nome,"")}</small>`:""}</h2><div class="rule"></div>${s.intro?`<p class="intro">${s.intro}</p>`:""}<div class="card"></div>`;
   const card = sec.querySelector(".card");
+  const um = (s.un||"").match(/^(\d+)\s*un/i);
+  const unTxt = um ? `<span class="un">${um[1]} ${+um[1]===1?"unidade":"unidades"}</span>` : "";
   s.itens.forEach((it,i)=>{
     const id = s.id+"-"+i;
     const row = document.createElement("div");
@@ -556,7 +559,7 @@ MENU.forEach(s=>{
       <div class="pr">${brl(it[1])}</div>
       <div class="ds"><b class="cs">${it[3]}</b><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul></div>
       <div class="ctl"></div>` : `
-      <div class="nm">${it[0]}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
+      <div class="nm">${it[0]}${unTxt}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
       <div class="pr">${brl(it[1])}</div>
       ${it[3]?`<div class="ds">${it[3]}</div>`:`<div class="ds"></div>`}
       <div class="ctl"></div>`;
