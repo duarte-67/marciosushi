@@ -494,7 +494,7 @@ const MENU = [
   ["Salmão Filadélfia",21,0,"Salmão cru, cream cheese e cebolinha fresca."],
   ["Salmão Grelhado",19,0,"Salmão grelhado e cream cheese: macio e levemente adocicado."],
   ["Grelhado + Kani",19,0,"Salmão grelhado, cream cheese e kani."],
-  ["Kani",18,0,"Kani e cream cheese: suave e cremoso."],
+  null,   // Hossomaki Kani saiu do cardápio; a posição fica vazia para os itens seguintes manterem o mesmo código nos carrinhos já salvos
   ["Pepino",18,0,"Pepino fresco e crocante: leve e refrescante."]]},
  {id:"hot", nome:"Hot Rolls", sub:"", un:"5 un",
   intro:"Crocantes por fora, cremosos por dentro. Fritos perto da hora da entrega para chegarem quentes e no ponto.",
@@ -539,7 +539,7 @@ const MENU = [
 // índice plano
 const PRE = {combo:"",urat:"Uramaki",ures:"Uramaki",hoss:"Hossomaki",hot:"Hot Roll",hote:"Hot Roll",joy:"Joy",nig:"Niguiri",tem:"Temaki",sas:"Sashimi"};
 const ITEMS = {};
-MENU.forEach(s=>s.itens.forEach((it,i)=>{
+MENU.forEach(s=>s.itens.forEach((it,i)=>{ if(!it) return;
   const id = s.id+"-"+i;
   ITEMS[id] = {id, sec:s.nome, pre:PRE[s.id], un:s.un, nome:it[0], preco:it[1], top:it[2], desc:it[3], img:it[4]||"", comp:it[5]||null};
 }));
@@ -619,6 +619,7 @@ MENU.forEach(s=>{
   const um = (s.un||"").match(/^(\d+)\s*un/i);
   const unTxt = um ? `<span class="un">${um[1]} ${+um[1]===1?"unidade":"unidades"}</span>` : "";
   s.itens.forEach((it,i)=>{
+    if(!it) return;
     const id = s.id+"-"+i;
     const row = document.createElement("div");
     row.className="row"; row.id="r-"+id;
