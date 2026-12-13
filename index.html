@@ -453,8 +453,9 @@ textarea{resize:none;min-height:68px}
 <script>
 const WHATS = "5567999301185";
 const DELIVERY_FEE = 10; // taxa de entrega em Fátima do Sul (R$) — ajuste aqui
-const FEE_CITY = "Fátima do Sul";   // única cidade com entrega própria
-const OUTRA_CID = "Vicentina";      // outra cidade: entrega pelo Mais Delivery, frete a combinar
+const FEE_CITY = "Fátima do Sul";   // cidade com entrega própria
+const OUTRA_CID = "Vicentina";      // outra cidade: entrega pelo Mais Delivery, com frete fixo
+const DELIVERY_FEE_OUTRA = 20;      // frete fixo em Vicentina (R$) — ajuste aqui
 
 const MENU = [
  {id:"combo", nome:"Combos", sub:"Montados para você", un:"",
@@ -702,7 +703,7 @@ function cupCalc(ids){
   if(rec.min>0&&cheioC<Math.round(rec.min*100)){ R.msg="Pedido mínimo de "+brl(rec.min)+" em produtos para usar este cupom (faltam "+brl((Math.round(rec.min*100)-cheioC)/100)+")."; R.cls="warn"; return R }
   if(rec.frete){      // frete grátis: o desconto é o valor da entrega (só entrega na cidade com taxa fixa)
     if(modo()!=="Entrega"){ R.msg="Este cupom é de frete grátis e vale só para entrega. Troque para “Entrega” para usar."; R.cls="warn"; return R }
-    if(aCombinar()){ R.msg="Este cupom de frete grátis vale só para entregas em "+FEE_CITY+" (nas outras cidades o frete é combinado com a Mais Delivery)."; R.cls="warn"; return R }
+    if(cidade()!==FEE_CITY){ R.msg="Este cupom de frete grátis vale só para entregas em "+FEE_CITY+" (em "+OUTRA_CID+" a entrega é feita pelo Mais Delivery)."; R.cls="warn"; return R }
     const fee=feeNow(); if(!(fee>0)){ R.msg="Não há taxa de entrega para descontar neste pedido."; R.cls="warn"; return R }
     R.ok=true; R.frete=true; R.pct=0; R.D=fee; R.msg="✓ Cupom "+CUP.code+" aplicado: frete grátis, você economiza "+brl(fee)+"."; R.cls="ok"; return R;
   }
@@ -759,10 +760,9 @@ const modo = () => document.querySelector("[name=modo]:checked").value;
 const pag = () => document.querySelector("[name=pag]:checked").value;
 const hor = () => "hora";   // só pedido agendado: o cliente sempre escolhe dia e hora
 const cidade = () => document.querySelector("[name=cid]:checked").value;
-const aCombinar = () => modo()==="Entrega" && cidade()!==FEE_CITY;       // frete via Mais Delivery
 let loc = null;   // {lat,lng,acc} — só vale nesta visita (não é guardada)
 const mapsUrl = l => `https://www.google.com/maps?q=${l.lat.toFixed(6)},${l.lng.toFixed(6)}`;
-const feeNow = () => modo()==="Entrega" && cidade()===FEE_CITY ? DELIVERY_FEE : 0;
+const feeNow = () => modo()!=="Entrega" ? 0 : cidade()===FEE_CITY ? DELIVERY_FEE : DELIVERY_FEE_OUTRA;
 
 function renderSheet(ids, sub){
   const lines = $("#lines");
@@ -785,16 +785,15 @@ function renderSheet(ids, sub){
   const ent = modo()==="Entrega";
   $("#endBox").style.display = ent ? "" : "none";
   $("#sDelRow").style.display = ent ? "" : "none";
-  const del = feeNow(), comb = aCombinar();
+  const del = feeNow();
   { const pt=pecasTotal(ids); $("#sPc").textContent=pt; $("#sPcRow").style.display=pt?"":"none"; }
   const cu=cupCalc(ids); cupUi(cu);
   $("#sSub").textContent = brl(sub);
-  $("#sDel").textContent = comb ? "A combinar" : brl(del);
-  $("#sTotL").textContent = comb ? "Total (sem o frete)" : "Total";
+  $("#sDel").textContent = brl(del);
   $("#sTot").textContent = brl(sub-cu.D+del);
-  $("#cidNote").textContent = comb ? "Em "+OUTRA_CID+" a entrega é feita pelo Mais Delivery. O frete varia e combinamos o valor com você pelo WhatsApp." : "Entrega em "+FEE_CITY+" · taxa de "+brl(DELIVERY_FEE)+".";
+  $("#cidNote").textContent = cidade()===FEE_CITY ? "Entrega em "+FEE_CITY+" · taxa de "+brl(DELIVERY_FEE)+"." : "Em "+OUTRA_CID+" a entrega é feita pelo Mais Delivery · frete fixo de "+brl(DELIVERY_FEE_OUTRA)+".";
   const nIt = ids.reduce((a,k)=>a+cart[k],0);
-  $("#tsTxt").textContent = `🛒 ${nIt} ${nIt===1?"item":"itens"} · ${brl(sub-cu.D+del)}${comb?" + frete":""}`;
+  $("#tsTxt").textContent = `🛒 ${nIt} ${nIt===1?"item":"itens"} · ${brl(sub-cu.D+del)}`;
   update(ids, sub, del);
   setTimeout(scrollHint,0);
 }
@@ -833,10 +832,10 @@ function message(ids, sub, del){
   L.push("");
   const cu=cupCalc(ids);
   if(cu.ok) L.push(`${MSG.cupom} ${CUP.code} (${cu.frete?"frete grátis":String(Math.round(cu.pct*100)/100).replace(".",",")+"%"}) — −${brl(cu.D)}`);
-  if(aCombinar()){ L.push(`${MSG.entrega}: a combinar (Mais Delivery)`); L.push(`${MSG.total} ${brl(sub-cu.D)} + frete`, ""); }
-  else { if(modo()==="Entrega") L.push(`${MSG.entrega}: ${brl(del)}`); L.push(`${MSG.total} ${brl(sub-cu.D+del)}`, ""); }
+  if(modo()==="Entrega") L.push(`${MSG.entrega}: ${brl(del)}`);
+  L.push(`${MSG.total} ${brl(sub-cu.D+del)}`, "");
   L.push(`${MSG.nome} ${$("#nome").value.trim()}`);
-  L.push(modo()==="Entrega" ? `${MSG.endereco} ${$("#end").value.trim()} — ${cidade()}${aCombinar()?" (Mais Delivery)":""}` : MSG.retirada);
+  L.push(modo()==="Entrega" ? `${MSG.endereco} ${$("#end").value.trim()} — ${cidade()}${cidade()!==FEE_CITY?" (Mais Delivery)":""}` : MSG.retirada);
   if(modo()==="Entrega" && loc) L.push(`${MSG.localizacao} ${mapsUrl(loc)}`);
   L.push(`${MSG.horario} ${hor()==="hora" ? quando() : MSG.asap+(winState()==="antes"?" (a partir das "+ENT_DE+"h)":"")}`);
   L.push(`${MSG.pagamento} ${pag()}${pag()==="Cartão"?" (somente aproximação)":""}`);
