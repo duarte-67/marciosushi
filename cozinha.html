@@ -202,6 +202,9 @@ textarea:focus,input:focus{outline:none;border-color:var(--orange)}
 .ana .tb{display:grid;gap:6px}
 .ana .tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
 .ana .tr b{font-weight:700}.ana .tr span{color:var(--muted);font-size:12.5px}.ana .tr em{font-style:normal;font-weight:700;text-align:right}
+.ana a{color:#ff9a66}.ana .itbar{grid-column:1/-1;display:flex;background:var(--line);height:8px;border-radius:99px;overflow:hidden;margin-top:4px}.ana .itbar i{display:block;height:100%;background:var(--orange)}.ana .itbar i.c{background:#ffc9a6}
+#itCat.itcat{display:flex;flex-wrap:wrap;gap:6px;background:none;border:0;padding:0;margin:4px 0 10px}#itCat.itcat button{padding:7px 13px;font-size:13.5px;background:var(--ink2);border:1px solid var(--line)}#itCat.itcat button.on{background:var(--orange);color:#fff;border-color:var(--orange)}
+.ana .tr.zero b{color:var(--muted);font-weight:600}.ana .tr.zero em{color:var(--muted)}
 .ana .tr.bad em{color:#ff8b8e}.ana .tr.good em{color:#6fe0a0}
 .cbp .cbrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
 .cbp .cbrow>b{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:16px}
@@ -730,6 +733,17 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
   </section>
 
   <section class="sec hide" id="anaSec">
+    <details class="cfg hist ana" id="itDet"><summary>🍣 Itens mais pedidos <small>o que está saindo no período</small></summary>
+      <div class="histbody">
+        <div class="hbar">
+          <div class="pvt" id="itRange"><button data-r="1">Hoje</button><button data-r="7">7 dias</button><button data-r="30">30 dias</button><button data-r="all">Tudo</button></div>
+          <button class="btn ghost" id="itReload">Atualizar</button>
+          <button class="btn ghost" id="itCsv">Baixar planilha (CSV)</button>
+        </div>
+        <div class="pvt itcat" id="itCat"><button data-c="all">Todos</button><button data-c="Uramakis">Uramakis</button><button data-c="Hossomakis">Hossomakis</button><button data-c="Hot Rolls">Hot Rolls</button><button data-c="Joy">Joy</button><button data-c="Niguiri">Niguiri</button><button data-c="Temakis">Temakis</button><button data-c="Sashimi">Sashimi</button><button data-c="combos">Combos</button></div>
+        <div id="itOut"></div>
+      </div>
+    </details>
     <details class="cfg hist ana" id="anaDet"><summary>📊 Comportamento dos clientes <small>como usam a página de pedidos</small></summary>
       <div class="histbody">
         <div class="hbar">
@@ -2379,6 +2393,111 @@ function histCsv(){
   const blob=new Blob(["\ufeff"+[head.map(q).join(";")].concat(lines).join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="pedidos-marcio-sushi-"+dayKey(Date.now())+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
+/* ---------- gerência: itens mais pedidos (o que está saindo) ---------- */
+const IT={range:"7",cat:"all",rows:[],loading:false,err:"",local:false};
+const IT_ALIAS={"Uramakis|Califórnia Especial":"Califórnia com Kewpie","Uramakis|Alcapone Especial":"Alcapone com Kewpie"};   // nomes antigos somam no nome atual
+const IT_FORA=["Hossomakis|Kani"];   // saiu do cardápio: só existe na lista de preços para pedidos antigos passarem na conferência
+const itKey=it=>{ const k=it.cat+"|"+it.nome; return IT_ALIAS[k]?it.cat+"|"+IT_ALIAS[k]:k };
+const itSince=()=>{ if(IT.range==="all") return 0; if(IT.range==="1"){const d=new Date(); d.setHours(0,0,0,0); return +d} return Date.now()-(+IT.range)*86400000 };
+async function itLoad(){
+  IT.loading=true; IT.err=""; itRender();
+  try{
+    const since=itSince();
+    if(!shared||!dbRef){ IT.local=true; IT.rows=orders.filter(o=>(o.createdAt||0)>=since) }
+    else{
+      IT.local=false; let rows;
+      try{
+        let q=dbRef.collection("historico"); if(since) q=q.where("createdAt",">=",since);
+        const snap=await q.orderBy("createdAt","desc").limit(2000).get(); rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+      }catch(e1){
+        const snap=await dbRef.collection("historico").get(); rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>(o.createdAt||0)>=since);
+      }
+      IT.rows=rows;
+    }
+  }catch(e){ console.warn(e); IT.err=e&&e.code==="permission-denied"?"Sem permissão para ler o histórico. Libere a coleção 'historico' nas regras do Firebase.":"Não foi possível carregar os pedidos." }
+  IT.loading=false; itRender();
+}
+function itCalc(){
+  const m={}, cb={}; let n=0, un=0, pcs=0;
+  IT.rows.forEach(o=>{
+    const its=o.items||[]; if(!its.length) return; n++;
+    const seen={};
+    its.forEach(it=>{
+      const q=+it.q||0; if(!q) return;
+      const k=itKey(it), r=m[k]||(m[k]={k,cat:it.cat,nome:(IT_ALIAS[it.cat+"|"+it.nome]||it.nome),per:perOf(it),un:0,av:0,cb:0,pcs:0,ped:new Set()});
+      r.un+=q; r.pcs+=perOf(it)*q; r.ped.add(o.id||n); if(it.from) r.cb+=q; else r.av+=q;
+      un+=q; pcs+=perOf(it)*q;
+      if(it.from&&!seen[it.from]){ seen[it.from]=1; const c=cb[it.from]||(cb[it.from]={label:it.from,qt:0,ped:0}); c.qt+=(it.fq||1); c.ped++ }
+    });
+  });
+  const list=Object.values(m).sort((a,b)=>b.un-a.un||b.pcs-a.pcs||a.nome.localeCompare(b.nome,"pt-BR"));
+  const combos=Object.values(cb).sort((a,b)=>b.qt-a.qt||a.label.localeCompare(b.label,"pt-BR",{numeric:true}));
+  return {n,un,pcs,list,combos,m};
+}
+/* itens do cardápio que não tiveram nenhum pedido no período (vêm da lista de preços da cozinha) */
+function itZero(m){
+  const out=[], seen=new Set();
+  PRECOS_RAW.forEach(([nome,un])=>{
+    if(/^Combo \d+$/i.test(nome)) return;
+    const it=mkItem(1,nome,un); const k=itKey(it);
+    if(seen.has(k)||IT_FORA.includes(k)) return; seen.add(k);
+    if(!m[k]) out.push({k,cat:it.cat,nome:IT_ALIAS[it.cat+"|"+it.nome]||it.nome,per:perOf(it)});
+  });
+  return out;
+}
+const itPlural=(n,a,b)=>n+" "+(n===1?a:b);
+function itRender(){
+  const out=$("#itOut"); if(!out) return;
+  document.querySelectorAll("#itRange [data-r]").forEach(b=>b.classList.toggle("on",b.dataset.r===IT.range));
+  document.querySelectorAll("#itCat [data-c]").forEach(b=>b.classList.toggle("on",b.dataset.c===IT.cat));
+  if(IT.loading){ out.innerHTML='<p class="hmsg">Carregando…</p>'; return }
+  if(IT.err){ out.innerHTML=`<p class="hmsg err">${esc(IT.err)}</p>`; return }
+  const d=itCalc();
+  if(!d.n){ out.innerHTML='<p class="hmsg">Nenhum pedido neste período.</p>'; return }
+  const nm=r=>esc(fullName({cat:r.cat,nome:r.nome}));
+  const row=(r,i,mx)=>{ const pa=Math.round(r.av/mx*100), pb=Math.round(r.cb/mx*100);
+    const meta=[r.per?`${r.per} ${r.per===1?"peça":"peças"} cada · ${r.pcs} ${r.pcs===1?"peça":"peças"} no total`:"",`${itPlural(r.ped.size,"pedido","pedidos")}`,(r.av&&r.cb)?`${r.av} avulsas + ${r.cb} em combos`:(r.cb?"só em combos":"só avulsas")].filter(Boolean).join(" · ");
+    return `<div class="tr good"><b>${i+1}. ${nm(r)}</b><em>${r.un} un</em><span>${meta}</span><span></span><div class="itbar"><i style="width:${pa}%"></i><i class="c" style="width:${pb}%"></i></div></div>` };
+  const zrow=r=>`<div class="tr zero"><b>${nm(r)}</b><em>0</em><span>nenhum pedido neste período</span><span></span></div>`;
+  const cats=["Uramakis","Hossomakis","Hot Rolls","Joy","Niguiri","Temakis","Sashimi"];
+  const tile=`<div class="hsum"><div><b>${d.n}</b><span>${d.n===1?"pedido":"pedidos"}</span></div><div><b>${d.un}</b><span>unidades pedidas</span></div><div><b>${d.pcs}</b><span>peças de sushi</span></div><div><b>${d.list[0]?nm(d.list[0]):"—"}</b><span>mais pedido${d.list[0]?" ("+d.list[0].un+" un)":""}</span></div></div>`;
+  const note='<p class="hmsg" style="margin-top:8px">Unidade = cada item pedido (1 Uramaki Croc de 5 peças = 1 unidade). Os itens dentro de um combo também contam, na cor clara da barra. Peças = unidades × peças de cada item (Temaki e Sashimi não têm contagem de peças). Vem do histórico de pedidos; pedidos excluídos de lá não entram.</p>';
+  let body="";
+  if(IT.cat==="combos"){
+    const mx=d.combos[0]?d.combos[0].qt:1;
+    body=`<h5>Combos mais pedidos</h5><div class="tb">${d.combos.map((c,i)=>`<div class="tr good"><b>${i+1}. ${esc(c.label)}</b><em>${c.qt} ${c.qt===1?"combo":"combos"}</em><span>${itPlural(c.ped,"pedido","pedidos")}</span><span></span><div class="itbar"><i style="width:${Math.round(c.qt/mx*100)}%"></i></div></div>`).join("")||'<p class="hmsg">Nenhum combo foi pedido neste período.</p>'}</div>`;
+  }else if(IT.cat==="all"){
+    const byCat=cats.map(c=>({c,un:d.list.filter(r=>r.cat===c).reduce((a,r)=>a+r.un,0),pcs:d.list.filter(r=>r.cat===c).reduce((a,r)=>a+r.pcs,0)})).filter(x=>x.un).sort((a,b)=>b.un-a.un);
+    const mxC=byCat[0]?byCat[0].un:1, mx=d.list[0]?d.list[0].un:1;
+    const zero=itZero(d.m);
+    body=`<h5>Por categoria</h5><div class="fn">${byCat.map(x=>`<div class="ab"><span>${esc(x.c)}</span><div class="bt"><i style="width:${Math.max(2,Math.round(x.un/mxC*100))}%"></i></div><em>${x.un} un${x.pcs?" · "+x.pcs+" peças":""}</em></div>`).join("")}</div>
+    <h5>Os 15 mais pedidos</h5><div class="tb">${d.list.slice(0,15).map((r,i)=>row(r,i,mx)).join("")}</div>
+    <h5>Combos</h5><p class="hmsg" style="margin-top:0">${d.combos.length?d.combos.slice(0,6).map(c=>`${esc(c.label)} ${c.qt}×`).join(" · "):"Nenhum combo pedido neste período."} ${d.combos.length?'· <a href="#" id="itToCombos">ver todos</a>':""}</p>
+    <h5>Sem nenhum pedido neste período (${zero.length})</h5><div class="tb">${zero.map(zrow).join("")||'<p class="hmsg">Todos os itens do cardápio tiveram pelo menos um pedido.</p>'}</div>`;
+  }else{
+    const l=d.list.filter(r=>r.cat===IT.cat), mx=l[0]?l[0].un:1, zero=itZero(d.m).filter(r=>r.cat===IT.cat);
+    body=`<h5>${esc(IT.cat)}: do mais ao menos pedido</h5><div class="tb">${l.map((r,i)=>row(r,i,mx)).join("")||'<p class="hmsg">Nenhum item desta categoria foi pedido neste período.</p>'}</div>
+    ${zero.length?`<h5>Sem nenhum pedido neste período (${zero.length})</h5><div class="tb">${zero.map(zrow).join("")}</div>`:""}`;
+  }
+  out.innerHTML=tile+(d.n<20?`<p class="hmsg" style="margin-top:8px">Ainda poucos pedidos (${d.n}). O ranking fica mais confiável com mais pedidos; com poucos, vale como direção.</p>`:"")+body+note;
+  const lk=$("#itToCombos"); if(lk) lk.addEventListener("click",e=>{e.preventDefault(); IT.cat="combos"; itRender()});
+}
+function itCsv(){
+  const d=itCalc(); if(!d.n){ toast("Nada para baixar neste período"); return }
+  const q=v=>{ v=String(v??""); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"' };
+  const head=["Categoria","Item","Unidades pedidas","Avulsas","Em combos","Peças","Pedidos"];
+  const lines=d.list.map(r=>[r.cat,r.nome,r.un,r.av,r.cb,r.per?r.pcs:"",r.ped.size]).concat(itZero(d.m).map(r=>[r.cat,r.nome,0,0,0,0,0])).map(a=>a.map(q).join(";"));
+  const blob=new Blob(["﻿"+[head.map(q).join(";")].concat(lines).join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="itens-mais-pedidos-"+dayKey(Date.now())+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+(()=>{
+  const d=$("#itDet"); if(!d) return;
+  d.addEventListener("toggle",()=>{ if(d.open) itLoad() });
+  $("#itRange").addEventListener("click",e=>{const b=e.target.closest("[data-r]"); if(!b) return; IT.range=b.dataset.r; itLoad()});
+  $("#itCat").addEventListener("click",e=>{const b=e.target.closest("[data-c]"); if(!b) return; IT.cat=b.dataset.c; itRender()});
+  $("#itReload").addEventListener("click",itLoad);
+  $("#itCsv").addEventListener("click",itCsv);
+})();
 (()=>{
   const d=$("#histDet"); if(!d) return;
   d.addEventListener("toggle",()=>{ if(d.open) histLoad() });
