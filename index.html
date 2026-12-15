@@ -839,7 +839,7 @@ function message(ids, sub, del){
   L.push(`${MSG.nome} ${$("#nome").value.trim()}`);
   L.push(modo()==="Entrega" ? `${MSG.endereco} ${$("#end").value.trim()} — ${cidade()}${cidade()!==FEE_CITY?" (Mais Delivery)":""}` : MSG.retirada);
   if(modo()==="Entrega" && loc) L.push(`${MSG.localizacao} ${mapsUrl(loc)}`);
-  L.push(`${MSG.horario} ${hor()==="hora" ? quando() : MSG.asap+(winState()==="antes"?" (a partir das "+ENT_DE+"h)":"")}`);
+  L.push(`${MSG.horario} ${hor()==="hora" ? quando() : MSG.asap+(winState()==="antes"?" (a partir das "+fmtH(diaCfg(nowBR().getUTCDay()).de)+")":"")}`);
   L.push(`${MSG.pagamento} ${pag()}${pag()==="Cartão"?" (somente aproximação)":""}`);
   const o=$("#obs").value.trim(); if(o) L.push(`${MSG.obs} ${o}`);
   L.push("", MSG.fecho);
@@ -863,16 +863,25 @@ $("#cupBtn").addEventListener("click",async()=>{
 $("#cupIn").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#cupBtn").click() } });
 
 /* ---------- agendamento: escolher o dia e a hora (até 30 dias à frente) ---------- */
-const ENT_DE=17, ENT_ATE=23;   // entregas e retiradas: das 17h às 23h (o pedido pode ser feito a qualquer hora e para qualquer dia)
+/* ---------- horário da loja: por dia da semana e abrir/fechar manual (banco: catalogo/loja, definido na Gerência da cozinha) ---------- */
+const LOJA_PAD={modo:"auto",ate:"",aviso:"",dias:Array.from({length:7},()=>({on:true,de:"17:00",ate:"23:00"}))};   // padrão: todos os dias, das 17h às 23h
+let LOJA=JSON.parse(JSON.stringify(LOJA_PAD)), lojaRaw="";
+const hm2min=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||""); return m?Math.min(1440,+m[1]*60+ +m[2]):null};
+const fmtH=min=>Math.floor(min/60)+"h"+(min%60?String(min%60).padStart(2,"0"):"");
+const nowBR=()=>new Date(Date.now()-4*3600000);   // lido com getUTC*: horário de Mato Grosso do Sul (UTC-4)
+const hojeISO=()=>{const t=nowBR(); return t.getUTCFullYear()+"-"+String(t.getUTCMonth()+1).padStart(2,"0")+"-"+String(t.getUTCDate()).padStart(2,"0")};
+const lojaManual=()=>(LOJA.modo==="aberto"||LOJA.modo==="fechado")&&(!LOJA.ate||LOJA.ate>=hojeISO())?LOJA.modo:"";   // aberto/fechado à mão (pode valer só até o fim do dia)
+function diaCfg(wd){ const c=LOJA.dias[wd]||LOJA_PAD.dias[wd]; let de=hm2min(c.de), ate=hm2min(c.ate); if(de==null||ate==null||ate<=de){de=17*60;ate=23*60} return {on:c.on!==false,de,ate} }
 const pad2=n=>String(n).padStart(2,"0");
 const isoDate=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
 function buildDias(){
-  const sel=$("#dia"), keep=sel.value, now=new Date(), o=[];
+  const sel=$("#dia"), keep=sel.value, now=new Date(), o=[], all=[];
   for(let i=0;i<=30;i++){
     const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i), w=d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".",""), dm=pad2(d.getDate())+"/"+pad2(d.getMonth()+1);
-    o.push(`<option value="${isoDate(d)}">${i===0?"Hoje · "+dm:i===1?"Amanhã · "+dm:w.charAt(0).toUpperCase()+w.slice(1)+", "+dm}</option>`);
+    const op=`<option value="${isoDate(d)}">${i===0?"Hoje · "+dm:i===1?"Amanhã · "+dm:w.charAt(0).toUpperCase()+w.slice(1)+", "+dm}</option>`;
+    all.push(op); if(diaCfg(d.getDay()).on||(i===0&&lojaManual()==="aberto")) o.push(op);   // dia sem atendimento não aparece (a não ser que a loja tenha sido aberta à mão hoje)
   }
-  sel.innerHTML=o.join(""); sel.value=[...sel.options].some(x=>x.value===keep)?keep:sel.options[0].value;
+  sel.innerHTML=(o.length?o:all).join(""); sel.value=[...sel.options].some(x=>x.value===keep)?keep:sel.options[0].value;
 }
 const diaSel=()=>{ const v=$("#dia").value.split("-"); return new Date(+v[0],+v[1]-1,+v[2]); };
 const isHoje=()=>$("#dia").value===isoDate(new Date());
@@ -881,21 +890,27 @@ function quando(){
   const d=diaSel(); return `${MSG.agendado} ${d.toLocaleDateString("pt-BR",{weekday:"long"})}, ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} às ${h}`;
 }
 buildDias();
-(function buildHora(){
-  const hh=$("#hh"), mm=$("#mm");
-  hh.innerHTML='<option value="">--</option>'+Array.from({length:ENT_ATE-ENT_DE+1},(_,i)=>{const v=pad2(ENT_DE+i);return `<option value="${v}">${v}</option>`}).join("");
-  const fillMm=()=>{ const keep=mm.value, mins=(+hh.value===ENT_ATE)?[0]:Array.from({length:12},(_,i)=>i*5);   // às 23h só 23:00
-    mm.innerHTML=mins.map(m=>`<option value="${pad2(m)}">${pad2(m)}</option>`).join(""); if([...mm.options].some(o=>o.value===keep)) mm.value=keep; };
-  const sync=()=>{ $("#hora").value = hh.value ? hh.value+":"+mm.value : ""; };
-  fillMm();
-  hh.addEventListener("change",()=>{ fillMm(); sync() }); mm.addEventListener("change",sync);
-})();
+function fillMm(keep){   // minutos (de 5 em 5) que cabem no horário do dia escolhido; no limite final só a hora cheia
+  const hh=$("#hh"), mm=$("#mm"), c=diaCfg(diaSel().getDay()), H=+hh.value; keep=keep??mm.value;
+  let mins=Array.from({length:12},(_,i)=>i*5).filter(m=>!hh.value||(H*60+m>=c.de&&H*60+m<=c.ate)); if(!mins.length) mins=[0];
+  mm.innerHTML=mins.map(m=>`<option value="${pad2(m)}">${pad2(m)}</option>`).join(""); if([...mm.options].some(o=>o.value===keep)) mm.value=keep;
+}
+const syncHora=()=>{ $("#hora").value = $("#hh").value ? $("#hh").value+":"+$("#mm").value : ""; };
+function buildHora(){
+  const hh=$("#hh"), c=diaCfg(diaSel().getDay()), keep=hh.value, h0=Math.floor(c.de/60), h1=Math.floor(c.ate/60);
+  hh.innerHTML='<option value="">--</option>'+Array.from({length:h1-h0+1},(_,i)=>{const v=pad2(h0+i);return `<option value="${v}">${v}</option>`}).join("");
+  if([...hh.options].some(o=>o.value===keep)) hh.value=keep;
+  fillMm(); syncHora();
+}
+buildHora();
+$("#dia").addEventListener("change",buildHora);
+$("#hh").addEventListener("change",()=>{ fillMm(); syncHora() }); $("#mm").addEventListener("change",syncHora);
 function missing(){
   if(!$("#nome").value.trim()) return "Informe seu nome para continuar.";
   if(modo()==="Entrega" && !$("#end").value.trim()) return "Informe o endereço de entrega.";
   if(hor()==="hora"){
     if(!$("#hora").value) return "Escolha o horário desejado.";
-    { const [h0,m0]=$("#hora").value.split(":"); if(+h0*60+ +m0<ENT_DE*60||+h0*60+ +m0>ENT_ATE*60) return "Entregamos e retiramos das "+ENT_DE+"h às "+ENT_ATE+"h. Escolha um horário nesse período."; }
+    { const [h0,m0]=$("#hora").value.split(":"), t=+h0*60+ +m0, c=diaCfg(diaSel().getDay()); if(t<c.de||t>c.ate) return "Neste dia entregamos e retiramos das "+fmtH(c.de)+" às "+fmtH(c.ate)+". Escolha um horário nesse período."; }
     if(isHoje()){ const [H,M]=$("#hora").value.split(":"), n=new Date(); if(+H*60+ +M < n.getHours()*60+n.getMinutes()) return "Esse horário de hoje já passou. Escolha outro horário ou outro dia."; }
   }
   return "";
@@ -909,7 +924,7 @@ function update(ids, sub, del){
       pn.innerHTML = pag()==="Cartão" ? `<b>Combos no cartão: valor cheio</b>O desconto dos combos vale só no <u>Pix ou dinheiro</u>. Pagando assim você economiza <b class="eco">${brl(eco)}</b>.` : `<b>Desconto de combo aplicado ✓</b>Vale no Pix ou dinheiro. No cartão o combo sai pelo valor cheio.`;
     } else { pn.className="pixnote"; pn.innerHTML=""; } }
   $("#horBox").style.display = hor()==="hora" ? "" : "none";
-  if(hor()==="hora") $("#horNote").textContent = isHoje() ? "Para hoje, das "+ENT_DE+"h às "+ENT_ATE+"h. Confirmamos a disponibilidade pelo WhatsApp." : "Pedido agendado"+($("#hora").value?" para "+diaSel().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})+" às "+$("#hora").value:"")+". Confirmamos o dia e o horário pelo WhatsApp.";
+  if(hor()==="hora") $("#horNote").textContent = isHoje() ? "Para hoje, das "+fmtH(diaCfg(diaSel().getDay()).de)+" às "+fmtH(diaCfg(diaSel().getDay()).ate)+". Confirmamos a disponibilidade pelo WhatsApp." : "Pedido agendado"+($("#hora").value?" para "+diaSel().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})+" às "+$("#hora").value:"")+". Confirmamos o dia e o horário pelo WhatsApp.";
   ids = ids || Object.keys(cart).filter(k=>cart[k]>0);
   if(!ids.length) return;
   sub = sub ?? ids.reduce((a,k)=>a+cart[k]*unit(ITEMS[k]),0);
@@ -1128,24 +1143,54 @@ $("#topSum").addEventListener("click",()=>{ const t=$("#itensLbl"); shBody.scrol
 const _open=open; open=function(){ _open(); shBody.scrollTop=0; setTimeout(scrollHint,380); };
 
 /* ---------- aviso de funcionamento: pedidos o dia todo (e para qualquer dia); entregas e retiradas das 17h às 23h (UTC-4) ---------- */
-function winState(){ const t=new Date(Date.now()-4*3600000), h=t.getUTCHours()+t.getUTCMinutes()/60; return h<ENT_DE?"antes":h<ENT_ATE?"dentro":"depois"; }
+function winState(){ const t=nowBR(), c=diaCfg(t.getUTCDay()); if(!c.on) return "folga"; const h=t.getUTCHours()*60+t.getUTCMinutes(); return h<c.de?"antes":h<c.ate?"dentro":"depois"; }
+const DIAS_NOME=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+function proxDia(){ const wd0=nowBR().getUTCDay(); for(let i=1;i<=7;i++){ const wd=(wd0+i)%7, c=diaCfg(wd); if(c.on) return {i,wd,c,rot:i===1?"amanhã":DIAS_NOME[wd]}; } return null }
 let winLast=null;
 function applyWindow(st){
   if(st==="depois" && winLast!=="depois"){      // entregas de hoje encerradas: já abre em amanhã
     const d=$("#dia"); if(d.value===isoDate(new Date())&&d.options[1]) d.selectedIndex=1;
-    update();
+    buildHora(); update();
   }
   winLast=st;
 }
 function storeStatus(){
   const el = document.getElementById("storeStatus"); if(!el) return;
-  const st = winState();
-  el.classList.toggle("closed", st==="depois");
-  el.textContent = st==="antes" ? "Pedidos abertos · entregas a partir das "+ENT_DE+"h" : st==="dentro" ? "Entregando agora · até "+ENT_ATE+"h" : "Entregas de hoje encerradas · agende para amanhã";
-  const hn=document.getElementById("hoursNote"); if(hn) hn.textContent="🕒 Entregas e retiradas das "+ENT_DE+"h às "+ENT_ATE+"h · agende para qualquer dia";
+  const man=lojaManual(), st=winState(), c=diaCfg(nowBR().getUTCDay()), av=LOJA.aviso?" · "+LOJA.aviso:"";
+  let txt, closed;
+  if(man==="fechado"){ txt="Fechado no momento"+av; closed=true }
+  else if(man==="aberto"){ txt="Abertos agora"+av; closed=false }
+  else if(st==="folga"){ const p=proxDia(); txt="Hoje não atendemos"+(p?" · voltamos "+p.rot+", a partir das "+fmtH(p.c.de):""); closed=true }
+  else if(st==="antes"){ txt="Pedidos abertos · entregas a partir das "+fmtH(c.de); closed=false }
+  else if(st==="dentro"){ txt="Entregando agora · até "+fmtH(c.ate); closed=false }
+  else { const p=proxDia(); txt="Entregas de hoje encerradas · agende para "+(p?p.rot:"outro dia"); closed=true }
+  el.classList.toggle("closed", closed); el.textContent=txt;
+  const hn=document.getElementById("hoursNote");
+  if(hn){
+    const d0=diaCfg(0), uni=[0,1,2,3,4,5,6].every(w=>{const x=diaCfg(w); return x.on&&x.de===d0.de&&x.ate===d0.ate});
+    if(uni) hn.textContent="🕒 Entregas e retiradas das "+fmtH(c.de)+" às "+fmtH(c.ate)+" · agende para qualquer dia";
+    else if(c.on) hn.textContent="🕒 Hoje, entregas e retiradas das "+fmtH(c.de)+" às "+fmtH(c.ate)+" · agende para outro dia";
+    else { const p=proxDia(); hn.textContent=p?"🕒 Próximo atendimento: "+p.rot+", das "+fmtH(p.c.de)+" às "+fmtH(p.c.ate)+" · agende para esse dia":"🕒 Sem atendimento programado · fale com a gente pelo WhatsApp" }
+  }
   applyWindow(st);
 }
 storeStatus(); setInterval(storeStatus, 30000);
+(function(){   // horário e abertura vêm do banco (catalogo/loja); sem conexão valem os horários padrão
+  async function lojaLoad(){
+    try{
+      const r=await fetch("https://firestore.googleapis.com/v1/projects/marciosushi/databases/(default)/documents/catalogo/loja?key=AIzaSyB0sir3zcUGjnuVbs-3zHmYHP3KVgRo4k0",{cache:"no-store"});
+      if(!r.ok) return;
+      const j=await r.json(), raw=j.fields&&j.fields.cfg&&j.fields.cfg.stringValue; if(!raw||raw===lojaRaw) return;
+      const c=JSON.parse(raw), n=JSON.parse(JSON.stringify(LOJA_PAD));
+      n.modo=(c.modo==="aberto"||c.modo==="fechado")?c.modo:"auto"; n.ate=typeof c.ate==="string"?c.ate.slice(0,10):""; n.aviso=typeof c.aviso==="string"?c.aviso.slice(0,80):"";
+      if(Array.isArray(c.dias)) for(let i=0;i<7;i++){ const d=c.dias[i]; if(d&&typeof d==="object") n.dias[i]={on:d.on!==false,de:String(d.de||"17:00"),ate:String(d.ate||"23:00")} }
+      lojaRaw=raw; LOJA=n;
+      buildDias(); buildHora(); storeStatus(); update();
+    }catch(e){ /* mantém o que já está valendo */ }
+  }
+  lojaLoad(); setInterval(()=>{ if(!document.hidden) lojaLoad() },120000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) lojaLoad() });
+})();
 
 /* ---------- preços e descontos dos combos: vêm do banco (catalogo/combos); sem conexão valem os preços do cardápio ---------- */
 (async()=>{

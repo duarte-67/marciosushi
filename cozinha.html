@@ -212,6 +212,11 @@ textarea:focus,input:focus{outline:none;border-color:var(--orange)}
 .cbp .cbrow label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
 .cbp .cbrow input{width:100%;padding:10px 10px;font-size:16px;background:var(--ink2);color:var(--pearl);border:1px solid var(--line);border-radius:10px;font-family:inherit}
 .cbp .cbrow input:focus{outline:2px solid var(--orange)}
+.cbp .ljmode{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cbp .ljmode button{border:1px solid var(--line);background:var(--ink2);color:var(--muted);font:inherit;font-weight:700;font-size:14px;padding:9px 16px;border-radius:99px;cursor:pointer}.cbp .ljmode button.on{background:var(--orange);color:#fff;border-color:var(--orange)}.cbp .ljmode button.fe.on{background:#c2332f;border-color:#c2332f}
+.cbp .ljopt{display:grid;gap:8px;margin:6px 0 10px}.cbp .ljopt label{display:grid;gap:3px;font-size:12px;color:var(--muted)}.cbp .ljopt label.ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--pearl)}.cbp .ljopt input[type=text]{width:100%;padding:10px;font-size:16px;background:var(--ink2);color:var(--pearl);border:1px solid var(--line);border-radius:10px;font-family:inherit}
+.cbp .ljrow{display:grid;grid-template-columns:minmax(92px,1fr) auto auto auto;gap:8px 10px;align-items:center;background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:6px}.cbp .ljrow b{font-size:15px}.cbp .ljrow.off{opacity:.6}.cbp .ljrow input[type=time]{padding:8px;font-size:16px;background:var(--ink2);color:var(--pearl);border:1px solid var(--line);border-radius:10px;font-family:inherit}.cbp .ljrow label.ck{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--pearl)}
+.cbp .ljprev{background:var(--ink);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}.cbp .ljprev small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+@media(max-width:520px){.cbp .ljrow{grid-template-columns:1fr 1fr}.cbp .ljrow b{grid-column:1}.cbp .ljrow label.ck{grid-column:2;justify-self:end}.cbp .ljrow input[type=time]{width:100%;min-width:0}}
 .cbp .cbact{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .cbp .cprow b em{font-style:normal;font-size:12px;font-weight:400;color:var(--muted)}
 .cbp .cprow b i.off{background:var(--line);color:var(--muted)}
@@ -412,7 +417,7 @@ body.kp .count{font-size:18px}
 .cxrow .v{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 .cxrow .cxit{font-size:13px;color:var(--muted);line-height:1.35}
 .cxrow .btn{padding:6px 12px;font-size:13px}
-body.cx :is(#newBox,#prepSec,#queueSec,#prod,#viewSec,#kan,#doneSec,#histSec,#anaSec,#cbSec,#cpSec,#pickSec,#schSec,#prepView,#svTop,#keys){display:none!important}
+body.cx :is(#newBox,#prepSec,#queueSec,#prod,#viewSec,#kan,#doneSec,#histSec,#anaSec,#ljSec,#cbSec,#cpSec,#pickSec,#schSec,#prepView,#svTop,#keys){display:none!important}
 @media(max-width:560px){.modes button{padding:8px 11px;font-size:13px}}
 .runs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-bottom:16px}
 .run{background:var(--ink2);border:2px solid var(--orange);border-radius:20px;padding:14px 16px;display:grid;gap:9px}
@@ -709,6 +714,16 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
   <section class="sec" id="doneSec">
     <h3><span id="doneTitle">Prontos</span><button class="btn ghost" id="clean">Limpar prontos</button></h3>
     <div class="grid" id="done"></div>
+  </section>
+
+  <section class="sec hide" id="ljSec">
+    <details class="cfg hist cbp" id="ljDet"><summary>🕒 Horário e abertura da loja <small id="ljSum"></small></summary>
+      <div class="histbody">
+        <p class="hmsg" style="margin-top:0">Isto muda o aviso no topo da página de pedidos e os horários que o cliente pode escolher ao agendar. O cliente continua podendo enviar o pedido mesmo com a loja fechada (só aparece o aviso). Dias sem atendimento deixam de aparecer na hora de agendar.</p>
+        <div id="ljBody"></div>
+        <div class="cbact"><button class="btn" id="ljPub">Publicar</button><button class="btn ghost" id="ljDef">Horário padrão (17h às 23h)</button><button class="btn ghost" id="ljReload">Descartar mudanças</button></div>
+      </div>
+    </details>
   </section>
 
   <section class="sec hide" id="cbSec">
@@ -1511,6 +1526,7 @@ function render(){
   $("#doneSec").classList.toggle("hide",!dn.length||kan||pain||sv);
   $("#histSec").classList.toggle("hide",kan||pain||sv);
   $("#anaSec").classList.toggle("hide",kan||pain||sv);
+  $("#ljSec").classList.toggle("hide",kan||pain||sv);
   $("#cbSec").classList.toggle("hide",kan||pain||sv);
   $("#cpSec").classList.toggle("hide",kan||pain||sv);
   $("#doneTitle").textContent=`Prontos (${dn.length})`;
@@ -2087,6 +2103,86 @@ function cxInit(){
 }
 cxInit();
 $("#schSec").addEventListener("click",e=>{ if(!e.target.closest("[data-schtog]")) return; ls.set("ms-kitchen-sch",ls.get("ms-kitchen-sch","0")==="1"?"0":"1"); renderSched() });
+/* ---------- loja: horário por dia da semana e abrir/fechar manual (banco: catalogo/loja; a página de pedidos lê esse documento) ---------- */
+const LJ_PAD={modo:"auto",ate:"",aviso:"",dias:Array.from({length:7},()=>({on:true,de:"17:00",ate:"23:00"}))};
+const LJ_DIAS=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"], LJ_ORD=[1,2,3,4,5,6,0];
+const LJ={pub:null,work:null,hoje:true,err:""};
+const ljMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||""); return m?+m[1]*60+ +m[2]:null};
+const ljFmt=m=>Math.floor(m/60)+"h"+(m%60?String(m%60).padStart(2,"0"):"");
+const ljNowBR=()=>new Date(Date.now()-4*3600000);
+const ljHoje=()=>{const t=ljNowBR(); return t.getUTCFullYear()+"-"+String(t.getUTCMonth()+1).padStart(2,"0")+"-"+String(t.getUTCDate()).padStart(2,"0")};
+function ljNorm(c){
+  const n=JSON.parse(JSON.stringify(LJ_PAD)); if(!c||typeof c!=="object") return n;
+  n.modo=(c.modo==="aberto"||c.modo==="fechado")?c.modo:"auto"; n.ate=typeof c.ate==="string"?c.ate.slice(0,10):""; n.aviso=typeof c.aviso==="string"?c.aviso.slice(0,80):"";
+  if(n.modo!=="auto"&&n.ate&&n.ate<ljHoje()){ n.modo="auto"; n.ate="" }   // fechamento "só hoje" que já venceu volta ao automático
+  if(Array.isArray(c.dias)) for(let i=0;i<7;i++){ const d=c.dias[i]; if(d&&typeof d==="object") n.dias[i]={on:d.on!==false,de:String(d.de||"17:00"),ate:String(d.ate||"23:00")} }
+  return n;
+}
+function ljCfg(c,wd){ let de=ljMin(c.dias[wd].de), ate=ljMin(c.dias[wd].ate); if(de==null||ate==null||ate<=de){de=1020;ate=1380} return {on:c.dias[wd].on!==false,de,ate} }
+function ljPrev(c){   // o que o cliente vê no topo da página agora (mesma regra da página de pedidos)
+  const t=ljNowBR(), wd=t.getUTCDay(), k=ljCfg(c,wd), h=t.getUTCHours()*60+t.getUTCMinutes(), av=c.aviso?" · "+c.aviso:"";
+  const prox=()=>{ for(let i=1;i<=7;i++){ const w=(wd+i)%7, x=ljCfg(c,w); if(x.on) return {x,rot:i===1?"amanhã":LJ_DIAS[w].toLowerCase()+(w===0||w===6?"":"-feira")} } return null };
+  if(c.modo==="fechado") return "Fechado no momento"+av;
+  if(c.modo==="aberto") return "Abertos agora"+av;
+  if(!k.on){ const p=prox(); return "Hoje não atendemos"+(p?" · voltamos "+p.rot+", a partir das "+ljFmt(p.x.de):"") }
+  if(h<k.de) return "Pedidos abertos · entregas a partir das "+ljFmt(k.de);
+  if(h<k.ate) return "Entregando agora · até "+ljFmt(k.ate);
+  const p=prox(); return "Entregas de hoje encerradas · agende para "+(p?p.rot:"outro dia");
+}
+async function ljLoad(){
+  LJ.err="";
+  try{
+    if(!shared||!dbRef){ LJ.err="Sem conexão com o banco: faça login para mudar o horário."; LJ.pub=ljNorm(null) }
+    else{ const d=await dbRef.collection("catalogo").doc("loja").get(); let c=null; if(d.exists){ try{ c=JSON.parse(d.data().cfg) }catch(e){} } LJ.pub=ljNorm(c) }
+  }catch(e){ console.warn(e); LJ.pub=ljNorm(null); LJ.err=e&&e.code==="permission-denied"?"Sem permissão para ler o horário. Libere a coleção 'catalogo' nas regras do Firebase.":"Não foi possível carregar o horário." }
+  LJ.work=JSON.parse(JSON.stringify(LJ.pub)); LJ.hoje=LJ.pub.modo==="auto"?true:!!LJ.pub.ate; ljRender();
+}
+const ljDirty=()=>LJ.work&&(JSON.stringify(LJ.work)!==JSON.stringify(LJ.pub)||(LJ.work.modo!=="auto"&&LJ.hoje!==!!LJ.pub.ate));
+function ljSum(){ const el=$("#ljSum"); if(!el) return; el.textContent=LJ.pub?(LJ.pub.modo==="fechado"?"fechado à mão":LJ.pub.modo==="aberto"?"aberto à mão":"pelo horário"):"" }
+function ljRender(){
+  const B=$("#ljBody"); if(!B) return; ljSum();
+  if(!LJ.work){ B.innerHTML='<p class="hmsg">Carregando…</p>'; return }
+  const w=LJ.work, m=w.modo;
+  const dias=LJ_ORD.map(i=>{ const d=w.dias[i]; return `<div class="ljrow ${d.on===false?"off":""}" data-d="${i}"><b>${LJ_DIAS[i]}</b><label class="ck"><input type="checkbox" data-f="on" ${d.on!==false?"checked":""}> Atende</label><input type="time" step="300" data-f="de" value="${esc(d.de)}" ${d.on===false?"disabled":""} aria-label="Abre"><input type="time" step="300" data-f="ate" value="${esc(d.ate)}" ${d.on===false?"disabled":""} aria-label="Fecha"></div>` }).join("");
+  B.innerHTML=(LJ.err?`<p class="hmsg err">${esc(LJ.err)}</p>`:"")+
+   `<div class="ljprev"><b>${esc(ljPrev(w))}</b><small>É assim que aparece no topo da página de pedidos agora${ljDirty()?" (com as mudanças que ainda não foram publicadas)":""}.</small></div>
+   <h5 style="margin:12px 0 0;font-size:14px;color:#ff9a66">Abrir ou fechar à mão</h5>
+   <div class="ljmode" id="ljMode"><button data-m="auto" class="${m==="auto"?"on":""}">Automático (pelo horário)</button><button data-m="aberto" class="${m==="aberto"?"on":""}">Abrir agora</button><button data-m="fechado" class="fe ${m==="fechado"?"on":""}">Fechar agora</button></div>
+   <div class="ljopt">${m!=="auto"?`<label class="ck"><input type="checkbox" id="ljHoje" ${LJ.hoje?"checked":""}> Só até o fim de hoje (amanhã volta ao automático sozinho)</label>`:""}
+     <label>Aviso no topo da página (opcional, até 80 letras)<input type="text" id="ljAviso" maxlength="80" value="${esc(w.aviso)}" placeholder="Ex.: Hoje fechamos mais cedo"></label></div>
+   <h5 style="margin:12px 0 0;font-size:14px;color:#ff9a66">Horário de cada dia (entregas e retiradas)</h5>${dias}`;
+  $("#ljPub").disabled=!ljDirty(); $("#ljPub").style.opacity=ljDirty()?1:.5;
+}
+(()=>{
+  const d=$("#ljDet"); if(!d) return;
+  d.addEventListener("toggle",()=>{ if(d.open) ljLoad() });
+  const B=$("#ljBody");
+  B.addEventListener("click",e=>{ const b=e.target.closest("#ljMode [data-m]"); if(!b||!LJ.work) return; LJ.work.modo=b.dataset.m; if(b.dataset.m!=="auto") LJ.hoje=LJ.hoje??true; ljRender() });
+  B.addEventListener("change",e=>{
+    if(!LJ.work) return; const t=e.target;
+    if(t.id==="ljHoje"){ LJ.hoje=t.checked; return ljRender() }
+    const r=t.closest("[data-d]"); if(!r) return; const dd=LJ.work.dias[+r.dataset.d], f=t.dataset.f;
+    if(f==="on") dd.on=t.checked; else if(f==="de"||f==="ate") dd[f]=t.value||dd[f];
+    ljRender();
+  });
+  B.addEventListener("input",e=>{ if(e.target.id==="ljAviso"&&LJ.work){ LJ.work.aviso=e.target.value.slice(0,80); $("#ljPub").disabled=!ljDirty(); $("#ljPub").style.opacity=ljDirty()?1:.5 } });
+  $("#ljReload").addEventListener("click",()=>{ if(LJ.pub){ LJ.work=JSON.parse(JSON.stringify(LJ.pub)); LJ.hoje=LJ.pub.modo==="auto"?true:!!LJ.pub.ate; ljRender() } });
+  $("#ljDef").addEventListener("click",()=>{ if(!LJ.work) return; LJ.work.dias=JSON.parse(JSON.stringify(LJ_PAD.dias)); ljRender() });
+  $("#ljPub").addEventListener("click",async()=>{
+    if(!LJ.work||!shared||!dbRef){ toast("Sem conexão com o banco."); return }
+    if(!ljDirty()){ toast("Nada mudou"); return }
+    for(const i of LJ_ORD){ const dd=LJ.work.dias[i]; if(dd.on!==false){ const a=ljMin(dd.de), z=ljMin(dd.ate); if(a==null||z==null||z<=a){ toast(`${LJ_DIAS[i]}: o horário de fechar precisa ser depois do de abrir`); return } } }
+    const out=JSON.parse(JSON.stringify(LJ.work)); out.aviso=(out.aviso||"").trim().slice(0,80);
+    out.ate=out.modo!=="auto"&&LJ.hoje?ljHoje():"";
+    const quando=out.modo==="fechado"?"A loja aparece como FECHADA":out.modo==="aberto"?"A loja aparece como ABERTA":"A loja segue o horário de cada dia";
+    const r=await askConfirm({title:"Publicar agora?",text:`${quando}${out.modo!=="auto"?(out.ate?" até o fim de hoje":" até você voltar para o automático"):""}.\nNo topo da página: “${ljPrev(out)}”.\nOs clientes veem isso em até 2 minutos.`,ok:"Publicar"});
+    if(!r) return;
+    try{
+      await dbRef.collection("catalogo").doc("loja").set({cfg:JSON.stringify(out),updatedAt:Date.now()});
+      LJ.pub=ljNorm(out); LJ.work=JSON.parse(JSON.stringify(LJ.pub)); LJ.hoje=LJ.pub.modo==="auto"?true:!!LJ.pub.ate; ljRender(); toast("Horário publicado");
+    }catch(e){ console.warn(e); toast(e&&e.code==="permission-denied"?"Falta liberar a coleção 'catalogo' nas regras do Firebase.":"Não foi possível publicar. Tente de novo.") }
+  });
+})();
 /* ---------- combos: preço e desconto (banco: catalogo/combos; a página de pedidos lê esse documento) ---------- */
 const CB_BASE={"Combo 1":142,"Combo 2":183,"Combo 3":222,"Combo 4":230,"Combo 5":296,"Combo 6":190};
 const CB={pub:null,work:null,err:"",loaded:false};
