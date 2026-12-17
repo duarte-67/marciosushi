@@ -1360,7 +1360,7 @@ function tierOf(it){
 /* foto do combo: o sushiman toca para ampliar e ver como monta (as fotos são as mesmas do cardápio) */
 function comboThumb(label){
   const m=/^Combo (\d+)$/.exec(label||""); if(!m) return "";
-  const src="img/combo-"+m[1]+".jpg";
+  const src="img/combo-"+m[1]+".jpg?v=3";
   return `<button type="button" class="cthumb" data-zoom="${src}" title="Ampliar a foto do ${esc(label)}" aria-label="Ampliar a foto do ${esc(label)}"><img src="${src}" alt="${esc(label)}" loading="lazy" onerror="this.parentNode.remove()"></button>`;
 }
 function displayGroups(o){
