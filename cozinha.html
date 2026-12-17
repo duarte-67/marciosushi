@@ -634,6 +634,10 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
 .pk .pm .ps{color:#555;font-weight:700}
 .pk .pm a{color:var(--burnt);font-weight:700}
 .pk .btn{flex:0 0 auto;background:var(--ok);border-color:var(--ok);color:#fff;padding:13px 16px;font-size:15px}
+.pk .pkb{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.pk .btn.pay{background:var(--orange);border-color:var(--orange)}
+.pk .btn.und{background:transparent;border-color:#bbb;color:#555;padding:9px 11px;font-size:12.5px;font-weight:700}
+@media(max-width:560px){.pk .pkb{flex-direction:column;align-items:stretch}.pk .btn{padding:11px 14px}}
 </style>
 </head>
 <body>
@@ -1782,7 +1786,7 @@ function renderPick(){
   const fresh=list.filter(o=>!pickSeen.has(o.id)); fresh.forEach(o=>pickSeen.add(o.id));
   const html=list.length?`<h2>📦 Pronto, aguardando retirada ou entrega <i>${list.length}</i></h2>`+list.map(o=>{
     const en=o.modo==="Entrega";
-    return `<div class="pk"><span class="pn">#${o.n}</span><div class="pm"><b>${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span><span class="ps" data-since="${o.doneAt||0}">pronto ${waitTxt(o.doneAt||0)}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}${o.mapa?` · <a href="${esc(o.mapa)}" target="_blank" rel="noopener">mapa</a>`:""}`:""}${o.pagamento||o.total?`<br>💳 ${esc(o.pagamento||"—")}${o.total?" · R$ "+esc(o.total):""}${o.pago?' · <span class="pgok">✓ PAGO</span>':" · <b>cobrar</b>"}`:""}</div><button class="btn" data-act="hand" data-o="${o.id}">${en?"Entregue":"Retirado"} ✓</button></div>`;
+    return `<div class="pk"><span class="pn">#${o.n}</span><div class="pm"><b>${esc(o.cliente||"Cliente")}</b><span class="pt${en?" en":""}">${en?"Entrega":"Retirada"}</span><span class="ps" data-since="${o.doneAt||0}">pronto ${waitTxt(o.doneAt||0)}</span>${en&&o.endereco?`<br>📍 ${esc(o.endereco)}${o.mapa?` · <a href="${esc(o.mapa)}" target="_blank" rel="noopener">mapa</a>`:""}`:""}${o.pagamento||o.total?`<br>💳 ${esc(o.pagamento||"—")}${o.total?" · R$ "+esc(o.total):""}${o.pago?' · <span class="pgok">✓ PAGO</span>':" · <b>cobrar</b>"}`:""}</div><div class="pkb">${(o.pagamento||o.total)?(o.pago?`<button class="btn und" data-act="paid" data-o="${o.id}" title="Desfazer o pagamento">desfazer pago</button>`:`<button class="btn pay" data-act="paid" data-o="${o.id}">💰 Pago</button>`):""}<button class="btn" data-act="hand" data-o="${o.id}">${en?"Entregue":"Retirado"} ✓</button></div></div>`;
   }).join(""):"";
   if(html!==pickHtml){ pickHtml=html; el.innerHTML=html; el.classList.toggle("hide",!html) }
   /* aviso só para pedido que ficou pronto agora (não para os que já estavam prontos ao abrir a página) */
