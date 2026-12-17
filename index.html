@@ -62,7 +62,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .sec h2 small{font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--burnt)}
 .sec .rule{height:2px;width:46px;background:var(--orange);margin:10px 0 14px;border-radius:2px}
 .row.combo{grid-template-columns:1fr auto}
-.row.combo .cimg{grid-column:1/-1;width:100%;height:auto;aspect-ratio:800/502;object-fit:cover;border-radius:14px;background:#e9e7e4;display:block}
+.row.combo .cimg{grid-column:1/-1;width:100%;height:auto;aspect-ratio:auto;object-fit:cover;border-radius:14px;background:#e9e7e4;display:block}
 .row.combo .cimg{grid-row:1}
 .row.combo .cimg{cursor:zoom-in}
 .lb{position:fixed;inset:0;z-index:9999;background:rgba(10,10,10,.9);display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out;-webkit-tap-highlight-color:transparent}
@@ -457,13 +457,14 @@ const FEE_CITY = "Fátima do Sul";   // cidade com entrega própria
 const OUTRA_CID = "Vicentina";      // outra cidade: entrega pelo Mais Delivery, com frete fixo
 const DELIVERY_FEE_OUTRA = 20;      // frete fixo em Vicentina (R$) — ajuste aqui
 
+const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,800]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
 const MENU = [
  {id:"combo", nome:"Combos", sub:"Montados para você", un:"",
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
   note:"📷 As fotos são reais: é assim que os combos saem da nossa cozinha.",
   itens:[
-  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
-  ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
+  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=2",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
+  ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg?v=2",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
   ["Combo 3",222,0,"6 sabores · 31 peças","img/combo-3.jpg",["5 un Hossomaki Salmão","5 fatias Sashimi","5 un Joy Salmão + Brie","5 un Joy Salmão Tradicional","5 un Joy Salmão + Amêndoa","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
   ["Combo 4",230,0,"6 sabores · 46 peças","img/combo-4.jpg",["10 un Uramaki Salmão Grelhado Especial","10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","5 un Hot Roll Salmão Grelhado","5 un Hot Roll Salmão Batidinho","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
   ["Combo 5",296,0,"4 sabores · 44 peças","img/combo-5.jpg",["12 un Joy Salmão Tradicional","12 un Joy Salmão Maçaricado + Geleia de Pimenta","10 un Uramaki Filadélfia","10 fatias Sashimi"]],
@@ -625,7 +626,7 @@ MENU.forEach(s=>{
     const row = document.createElement("div");
     row.className="row"; row.id="r-"+id;
     row.innerHTML = it[4] ? `
-      <img class="cimg" src="${it[4]}" alt="${(it[5]?"":(PRE[s.id]||"")+" ")}${it[0]} (foto real)" loading="lazy" width="800" height="502">
+      <img class="cimg" src="${it[4]}" alt="${(it[5]?"":(PRE[s.id]||"")+" ")}${it[0]} (foto real)" loading="lazy" width="${(IMG_DIM[it[4].split("?")[0]]||[800,502])[0]}" height="${(IMG_DIM[it[4].split("?")[0]]||[800,502])[1]}">
       <div class="nm">${it[0]}${it[5]?"":unTxt}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
       <div class="pr">${brl(it[1])}</div>
       <div class="ds">${it[5]?`<b class="cs">${it[3]}</b><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul>`:it[3]}</div>
