@@ -501,7 +501,6 @@ const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,800],"img/comb
 const MENU = [
  {id:"combo", nome:"Combos", sub:"Montados para você", un:"",
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
-  note:"📷 As fotos são reais: é assim que os combos saem da nossa cozinha.",
   itens:[
   ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=4",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
   ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg?v=4",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
@@ -680,7 +679,7 @@ MENU.forEach(s=>{
     if(it[5]) row.classList.add("hascomp");
     card.appendChild(row);
   });
-  if(s.note) card.insertAdjacentHTML("afterend",`<p class="real">${s.note}</p>`);
+  if(s.id!=="beb") card.insertAdjacentHTML("afterend",`<p class="real">📷 Fotos reais, feitas na nossa cozinha</p>`);   // todas as categorias, menos bebidas
   menu.appendChild(sec);
 });
 // subtítulos duplicados (ex.: "Tradicionais · 5 un") ficam como estão
