@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Brotherhood Solutions, em colaboração com Claude (Anthropic)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://firestore.googleapis.com https://ipwho.is; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <title>Marcio Sushi — Faça seu pedido</title>
 <meta name="description" content="Combos, uramakis, hot rolls e joy feitos com ingredientes de primeira. Monte seu pedido e envie pelo WhatsApp.">
@@ -229,6 +231,7 @@ footer strong{color:var(--coal)}
 .cuprow input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.04em}
 .cuprow button{flex:none;border-radius:14px;padding:0 18px;font-weight:700;font-size:15px;background:var(--coal);color:var(--pearl)}
 .cuprow button:disabled{opacity:.6}
+.cuprow input::placeholder{text-transform:none;letter-spacing:0}
 .cupmsg{font-size:13.5px;line-height:1.4;margin-top:8px;display:none}
 .cupmsg.show{display:block}
 .cupmsg.ok{color:#1f6b41;font-weight:600}
@@ -418,6 +421,12 @@ body.hascart .bh{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .bh-mail{width:auto;text-align:center;font-size:12px}
 .bh-base{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding-top:9px;margin-top:2px}
 @media (min-width:640px){ .bh{padding:18px 24px 12px} .bh-in{display:flex;flex-direction:column} .bh-brand{display:flex;flex-direction:column} .bh-mail{grid-column:auto;text-align:center} .bh-base{display:flex;flex-direction:column;grid-column:auto} }
+@media (max-width:340px){
+  .li.has-th{grid-template-columns:62px 1fr auto;column-gap:10px}
+  .li .lth{width:62px}.li .lth.sq{width:50px}
+  .li .step{transform:none;min-height:38px}.li .step button{width:38px;height:38px}
+  .cuprow button{padding:0 14px}
+}
 </style>
 </head>
 <body>
@@ -638,7 +647,7 @@ const MENU = [
   itens:[
   ["Salmão Cru",38,1,"Cone de alga selecionada com salmão cru.","img/tem-cru.jpg?v=2"],
   ["Salmão Grelhado",38,0,"Cone de alga selecionada com salmão grelhado."],
-  ["Hot Temaki",45,1,"O temaki frito: quente e crocante, para comer logo que chega.","img/tem-hot.jpg?v=1"]]},
+  ["Hot Temaki",45,1,"O temaki frito: quente e crocante, para comer logo que chega.","img/tem-hot.jpg?v=2"]]},
  {id:"sas", nome:"Sashimi", sub:"", un:"",
   intro:"Salmão em fatias, sem arroz: o sabor do peixe em primeiro plano.",
   itens:[
@@ -1072,7 +1081,7 @@ const strip = $("#chips");
 function padStrip(){
   const cs = strip.querySelectorAll(".chip"); if(!cs.length) return;
   const f = cs[0].offsetWidth, l = cs[cs.length-1].offsetWidth;
-  const W = Math.min(720, document.documentElement.clientWidth);
+  const W = document.documentElement.clientWidth>=700 ? 0 : Math.min(720, document.documentElement.clientWidth);   // no computador a barra começa à esquerda
   strip.style.paddingLeft = Math.max(18,(W-f)/2)+"px";
   strip.style.paddingRight = Math.max(18,(W-l)/2)+"px";
 }
@@ -1276,7 +1285,11 @@ function storeStatus(){
   if(man==="fechado"){ txt="Loja fechada no momento"+av; closed=true }
   else if(man==="aberto"){ txt="Abertos agora"+av; closed=false }
   else if(st==="folga"){ const p=proxDia(); txt="Loja fechada"+(p?" · abrimos "+quandoAbre(p)+" às "+fmtH(p.c.de):""); closed=true }
-  else if(st==="antes"){ txt="Pedidos abertos"; closed=false }
+  else if(st==="antes"){
+    const mnt=nowBR().getUTCHours()*60+nowBR().getUTCMinutes();
+    if(mnt<9*60){ txt="Loja fechada · abrimos hoje às "+fmtH(c.de); closed=true }   // madrugada: fechada até as 9h
+    else { txt="Pedidos abertos"; closed=false }                                    // das 9h até abrir: já recebe pedidos
+  }
   else if(st==="dentro"){ txt="Aberto"; closed=false }
   else { const p=proxDia(); txt="Loja fechada"+(p?" · abrimos "+quandoAbre(p)+" às "+fmtH(p.c.de):""); closed=true }
   el.classList.toggle("closed", closed); el.textContent=txt;
