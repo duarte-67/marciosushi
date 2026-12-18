@@ -1424,8 +1424,14 @@ storeStatus(); setInterval(storeStatus, 30000);
 /* foto ampliada: toque na foto do combo para ver grande; toque em qualquer lugar (ou Esc) para voltar */
 (function(){
   const lb=document.getElementById("lb"), big=lb.querySelector("img");
-  const open=im=>{ big.src=im.currentSrc||im.src; big.alt=im.alt||""; lb.classList.add("on"); document.documentElement.style.overflow="hidden" };
-  const shut=()=>{ lb.classList.remove("on"); big.removeAttribute("src"); document.documentElement.style.overflow="" };
+  if(history.state&&history.state.lb) history.replaceState(null,"");   // recarregou com a foto aberta: limpa o estado
+  const open=im=>{ big.src=im.currentSrc||im.src; big.alt=im.alt||"";
+    if(!lb.classList.contains("on")){ try{ history.pushState({lb:1},"") }catch(e){} }   // o botão "voltar" do celular fecha só a foto
+    lb.classList.add("on"); document.documentElement.style.overflow="hidden" };
+  const shut=(viaBack)=>{ if(!lb.classList.contains("on")) return;
+    lb.classList.remove("on"); big.removeAttribute("src"); document.documentElement.style.overflow="";
+    if(viaBack!==true && history.state && history.state.lb){ try{ history.back() }catch(e){} } };
+  window.addEventListener("popstate",()=>{ if(lb.classList.contains("on")) shut(true) });
   document.addEventListener("click",e=>{ const im=e.target.closest&&e.target.closest(".cimg,.lth"); if(im){ e.preventDefault(); open(im) } });
   lb.addEventListener("click",shut);
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&lb.classList.contains("on")){ e.stopImmediatePropagation(); shut() } },true);
