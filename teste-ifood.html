@@ -377,6 +377,48 @@ textarea{resize:none;min-height:68px}
 .row .th .step,.row.combo .th .step{min-height:36px;width:auto;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .row .th .step button,.row.combo .th .step button{width:34px;height:36px;flex:0 0 34px;font-size:20px}
 .row .th .step span{min-width:22px;font-size:14px}
+
+/* ===== rodapé Brotherhood Solutions (prévia) ===== */
+footer,footer.wrap{padding-bottom:26px}
+.bh{background:#02030a;color:#dfe6f3;margin:0;padding:22px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgba(46,120,255,.35);box-shadow:0 -12px 40px -22px rgba(30,107,255,.55)}
+.bh-in{max-width:720px;margin:0 auto;display:grid;gap:14px;justify-items:center;text-align:center}
+.bh-logo{width:84px;height:84px;border-radius:50%;display:block;margin:0 auto;box-shadow:0 0 0 1px rgba(80,150,255,.25),0 0 28px rgba(30,107,255,.35)}
+.bh-slogan{margin:8px 0 0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#aab6cc}
+.bh-slogan b{color:#38b6ff;font-weight:700}
+.bh-dif{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:420px}
+.bh-dif li{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(120,160,255,.16);font-size:13px;font-weight:600;color:#e9eef9}
+.bh-dif svg{color:#38b6ff;flex:none}
+.bh-soc{display:flex;gap:12px;justify-content:center}
+.bh-soc a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#e9eef9;background:rgba(255,255,255,.06);border:1px solid rgba(120,160,255,.25);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.bh-soc a:hover,.bh-soc a:active{background:#1e6bff;border-color:#1e6bff;color:#fff}
+.bh-mail{font-size:12.5px;color:#8fa0bd;text-decoration:none;word-break:break-all}
+.bh-base{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:10px;display:grid;gap:4px;font-size:11.5px;color:#7f8ca6}
+.bh-base p{margin:0}
+.bh-base a{color:#9fb0cc;text-decoration:none}
+.bh-base i{font-style:normal;margin:0 8px;opacity:.6}
+@media (min-width:640px){
+  .bh{padding:22px 24px 16px}
+  .bh-in{grid-template-columns:1fr 1fr;gap:14px 34px;text-align:left;justify-items:stretch;align-items:center}
+  .bh-brand{display:flex;align-items:center;gap:18px}
+  .bh-logo{margin:0}
+  .bh-slogan{margin:0}
+  .bh-soc{justify-content:flex-end}
+  .bh-mail{grid-column:1/-1;text-align:center;order:4}
+  .bh-base{grid-column:1/-1;order:5;grid-template-columns:1fr auto;align-items:center}
+}
+body.hascart{padding-bottom:0}
+body.hascart .bh{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* v5: logo centralizada em cima, slogan menor, tudo centralizado e compacto */
+.bh,.bh-in{text-align:center}
+.bh{padding:18px 18px calc(12px + env(safe-area-inset-bottom))}
+.bh-in{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:720px}
+.bh-brand{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.bh-logo{width:68px;height:68px;margin:0;box-shadow:0 0 0 1px rgba(80,150,255,.25),0 0 16px rgba(30,107,255,.3)}
+.bh-slogan{margin:0;font-size:9.5px;letter-spacing:.16em;line-height:1.4}
+.bh-soc a{width:38px;height:38px}
+.bh-mail{width:auto;text-align:center;font-size:12px}
+.bh-base{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding-top:9px;margin-top:2px}
+@media (min-width:640px){ .bh{padding:18px 24px 12px} .bh-in{display:flex;flex-direction:column} .bh-brand{display:flex;flex-direction:column} .bh-mail{grid-column:auto;text-align:center} .bh-base{display:flex;flex-direction:column;grid-column:auto} }
 </style>
 </head>
 <body>
@@ -409,13 +451,24 @@ textarea{resize:none;min-height:68px}
   <p>Pedidos pelo WhatsApp <strong>(67) 99930-1185</strong></p>
   <p style="margin-top:4px">@marciosushi.oficial</p>
   <p style="margin-top:10px;font-size:11px;opacity:.65;line-height:1.4">Medimos como o cardápio é usado para melhorar a sua experiência: aparelho, tempo na página e localização aproximada (cidade). Não guardamos nome, telefone nem endereço.</p>
-  <div class="credit">
-    <div class="orn" aria-hidden="true"><i></i></div>
-    <p class="cr-k">Site criado por</p>
-    <p class="cr-n">Brotherhood <em>Solutions</em></p>
-    <p class="cr-c"><a href="mailto:contato.brotherhoodsolutions@gmail.com">contato.brotherhoodsolutions@gmail.com</a></p>
-  </div>
 </footer>
+<section class="bh" aria-label="Brotherhood Solutions">
+  <div class="bh-in">
+    <div class="bh-brand">
+      <img class="bh-logo" src="img/brotherhood.jpg?v=1" alt="Brotherhood Solutions" width="120" height="120">
+      <p class="bh-slogan">Juntos por <b>soluções</b> melhores.</p>
+    </div>
+    <div class="bh-soc" aria-label="Redes sociais">
+      <a href="https://www.instagram.com/brotherhoodsolutions3/" target="_blank" rel="noopener" aria-label="Instagram @brotherhoodsolutions3"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg></a>
+    </div>
+    <a class="bh-mail" href="mailto:contato.brotherhoodsolutions@gmail.com">contato.brotherhoodsolutions@gmail.com</a>
+    <div class="bh-base">
+      <p>© 2026 Brotherhood Solutions. Todos os direitos reservados.</p>
+      <p><a href="#">Política de Privacidade</a><i>·</i><a href="#">Termos de Uso</a></p>
+    </div>
+  </div>
+</section>
+
 
 <div class="bar" id="bar"><button id="openCart" aria-label="Ver pedido">
   <span class="cnt"><span class="badge" id="bCount">0</span> Ver pedido</span>
