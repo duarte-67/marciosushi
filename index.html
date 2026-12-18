@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Brotherhood Solutions, em colaboração com Claude (Anthropic)">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <title>Marcio Sushi — Faça seu pedido</title>
 <meta name="description" content="Combos, uramakis, hot rolls e joy feitos com ingredientes de primeira. Monte seu pedido e envie pelo WhatsApp.">
 <meta name="theme-color" content="#F05A1E">
@@ -972,8 +972,9 @@ const strip = $("#chips");
 function padStrip(){
   const cs = strip.querySelectorAll(".chip"); if(!cs.length) return;
   const f = cs[0].offsetWidth, l = cs[cs.length-1].offsetWidth;
-  strip.style.paddingLeft = Math.max(18,(strip.clientWidth-f)/2)+"px";
-  strip.style.paddingRight = Math.max(18,(strip.clientWidth-l)/2)+"px";
+  const W = Math.min(720, document.documentElement.clientWidth);
+  strip.style.paddingLeft = Math.max(18,(W-f)/2)+"px";
+  strip.style.paddingRight = Math.max(18,(W-l)/2)+"px";
 }
 function centerChip(chip, smooth){
   const left = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth)/2;
@@ -986,7 +987,9 @@ function setActive(id, fromClick){
   document.querySelectorAll(".chip").forEach(c=>{const t=c.dataset.id===id; c.classList.toggle("on",t); if(t) on=c;});
   if(on) centerChip(on,true);
 }
-window.addEventListener("resize",padStrip); padStrip();
+window.addEventListener("resize",()=>{padStrip(); setTimeout(padStrip,250);});
+window.addEventListener("orientationchange",()=>setTimeout(padStrip,350));
+padStrip();
 const io = new IntersectionObserver(es=>{
   if(Date.now()<lock) return;
   es.forEach(e=>{ if(e.isIntersecting) setActive(e.target.id,false); });
