@@ -748,7 +748,7 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
       <div class="histbody">
         <p class="hmsg" style="margin-top:0">Crie cupons com porcentagem de desconto. O cliente digita o código no carrinho e o desconto entra no total. Vale o maior desconto entre o cupom e o do combo, só nos produtos (o frete não tem desconto). Na hora de lançar o pedido, a cozinha confere o valor. Só vale depois de apertar “Publicar”.</p>
         <div id="cpList"></div>
-        <div class="cpnew"><label>Novo cupom (código)<input id="cpCode" maxlength="20" placeholder="EX.: BEMVINDO10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Tipo<select id="cpTipo"><option value="pct">Desconto (%)</option><option value="frete">Frete grátis</option></select></label><label id="cpPctL">Desconto (%)<input id="cpPct" inputmode="decimal" placeholder="10"></label><button class="btn" id="cpAdd" type="button">Adicionar</button></div>
+        <div class="cpnew"><label>Novo cupom (código)<input id="cpCode" maxlength="20" placeholder="EX.: BEMVINDO10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Tipo<select id="cpTipo"><option value="pct">Desconto (%)</option><option value="frete">Frete grátis</option></select></label><label id="cpCidL" style="display:none">Cidade do frete grátis<select id="cpCid"><option value="fatima">Só Fátima do Sul</option><option value="vicentina">Só Vicentina</option><option value="todas">Todas as cidades</option></select></label><label id="cpPctL">Desconto (%)<input id="cpPct" inputmode="decimal" placeholder="10"></label><button class="btn" id="cpAdd" type="button">Adicionar</button></div>
         <div class="cbact"><button class="btn" id="cpPub">Publicar cupons</button><button class="btn ghost" id="cpReload">Descartar mudanças</button></div>
       </div>
     </details>
@@ -1156,7 +1156,8 @@ function checkOrder(raw){
       if(rec.frete&&cup.frete){
         if(ret||!taxa) iss.push(`O cupom ${cup.code} é de frete grátis, mas o pedido não tem taxa de entrega (retirada ou frete combinado).`);
         else if(cup.val!==taxa) iss.push(`O frete grátis do cupom ${cup.code} na mensagem é ${rs(cup.val)}, mas a entrega custa ${rs(taxa)}.`);
-        else if(norm(cidade)===norm(CIDADE_OUTRA)) iss.push(`O cupom ${cup.code} é de frete grátis e vale só para entregas em ${CIDADE_TAXA}, mas o pedido é para ${CIDADE_OUTRA} (Mais Delivery).`);
+        else if((rec.cid||"fatima")==="fatima"&&norm(cidade)===norm(CIDADE_OUTRA)) iss.push(`O cupom ${cup.code} é de frete grátis e vale só para entregas em ${CIDADE_TAXA}, mas o pedido é para ${CIDADE_OUTRA} (Mais Delivery).`);
+        else if(rec.cid==="vicentina"&&norm(cidade)!==norm(CIDADE_OUTRA)) iss.push(`O cupom ${cup.code} é de frete grátis e vale só para entregas em ${CIDADE_OUTRA}, mas o pedido é para ${cidade||"outra cidade"}.`);
       }
       const el=rec.frete?[]:lin.filter(x=>cpInEsc(rec.esc,x.n,x.u));
       if(!rec.frete&&rec.esc&&rec.esc.length&&!el.length) iss.push(`O cupom ${cup.code} vale só para: ${cpEscTxt(rec.esc)}, e o pedido não tem nenhum desses itens.`);
@@ -2267,7 +2268,7 @@ const cupHash=c=>sha256("ms-cupom|"+String(c||"").trim().toUpperCase());
 
 const CP={pub:null,work:null,err:"",loaded:false,usos:{},open:new Set()};
 const cpClone=x=>JSON.parse(JSON.stringify(x));
-const cpNorm=c=>({code:String(c.code||"").trim().toUpperCase(),pct:+c.pct||0,ativo:c.ativo!==false,ate:c.ate||"",ateh:c.ate&&/^\d{2}:\d{2}$/.test(c.ateh||"")?c.ateh:"",min:+c.min||0,pix:!!c.pix,frete:!!c.frete,max:Math.max(0,parseInt(c.max)||0),esc:Array.isArray(c.esc)?c.esc.filter(t=>typeof t==="string"&&/^(cat|item):/.test(t)):[]});
+const cpNorm=c=>({code:String(c.code||"").trim().toUpperCase(),pct:+c.pct||0,ativo:c.ativo!==false,ate:c.ate||"",ateh:c.ate&&/^\d{2}:\d{2}$/.test(c.ateh||"")?c.ateh:"",min:+c.min||0,pix:!!c.pix,frete:!!c.frete,cid:["fatima","vicentina","todas"].includes(c.cid)?c.cid:"fatima",max:Math.max(0,parseInt(c.max)||0),esc:Array.isArray(c.esc)?c.esc.filter(t=>typeof t==="string"&&/^(cat|item):/.test(t)):[]});
 const CP_CATS=[["Combo","Combos"],...CATS];
 const cpCatOf=n=>/^Combo\s/i.test(n)?"Combo":(CATS.find(([p])=>n.toLowerCase().startsWith(p.toLowerCase()+" "))||[""])[0];
 const cpEscKey=(n,u)=>n+"|"+(u||"");
@@ -2282,7 +2283,8 @@ async function cpUsos(list){
 }
 /* esgotado: cupom com limite de usos que já foi usado todas as vezes */
 const cpEsgot=c=>c.max>0&&(CP.usos[c.code]||0)>=c.max;
-const cpItems=list=>{ const it={}; list.forEach(c=>{ it[cupHash(c.code)]={pct:c.frete?0:c.pct,frete:!!c.frete,ativo:c.ativo,ate:c.ate||"",ateh:c.ateh||"",min:c.min||0,pix:!!c.pix,esg:cpEsgot(c),esc:c.esc||[]} }); return it };
+const cpCidTxt=cid=>cid==="todas"?"todas as cidades":cid==="vicentina"?"só Vicentina":"só Fátima do Sul";
+const cpItems=list=>{ const it={}; list.forEach(c=>{ it[cupHash(c.code)]={pct:c.frete?0:c.pct,frete:!!c.frete,cid:c.cid||"fatima",ativo:c.ativo,ate:c.ate||"",ateh:c.ateh||"",min:c.min||0,pix:!!c.pix,esg:cpEsgot(c),esc:c.esc||[]} }); return it };
 /* depois de lançar um pedido com cupom de uso limitado: conta o uso e, se esgotou, tira o cupom do ar na página de pedidos */
 async function cpAfterOrder(code,oid){
   try{
@@ -2320,8 +2322,8 @@ function cpRender(){
   try{ if(L.contains(document.activeElement)) document.activeElement.blur() }catch(e){}
   L.innerHTML=(CP.err?`<p class="hmsg err">${esc(CP.err)}</p>`:"")+(CP.work.length?CP.work.map((c,i)=>{
     const st=!c.ativo?"desligado":cpExpired(c)?"vencido":cpEsgot(c)?"esgotado":"no ar", u=CP.usos[c.code];
-    return `<div class="cbrow cprow" data-i="${i}"><b>${esc(c.code)}<i class="${st==="no ar"?"":"off"}">${c.frete?"frete grátis":"−"+pcShow(c.pct)+"%"}</i><em>${st}${u!==undefined&&!(CP.pub||[]).every(x=>x.code!==c.code)?` · usado ${u}${c.max?"/"+c.max:"×"}`:""}</em></b>
-      ${c.frete?`<label>Tipo<input value="Frete grátis" disabled></label>`:`<label>Desconto (%)<input data-f="pct" inputmode="decimal" value="${pcShow(c.pct)}"></label>`}
+    return `<div class="cbrow cprow" data-i="${i}"><b>${esc(c.code)}<i class="${st==="no ar"?"":"off"}">${c.frete?"frete grátis · "+cpCidTxt(c.cid):"−"+pcShow(c.pct)+"%"}</i><em>${st}${u!==undefined&&!(CP.pub||[]).every(x=>x.code!==c.code)?` · usado ${u}${c.max?"/"+c.max:"×"}`:""}</em></b>
+      ${c.frete?`<label>Tipo<input value="Frete grátis" disabled></label><label>Cidade do frete grátis<select data-f="cid"><option value="fatima"${c.cid==="fatima"?" selected":""}>Só Fátima do Sul</option><option value="vicentina"${c.cid==="vicentina"?" selected":""}>Só Vicentina</option><option value="todas"${c.cid==="todas"?" selected":""}>Todas as cidades</option></select></label>`:`<label>Desconto (%)<input data-f="pct" inputmode="decimal" value="${pcShow(c.pct)}"></label>`}
       <label>Vale até<span class="dt"><input data-f="ate" type="date" value="${esc(c.ate)}"><input data-f="ateh" type="time" value="${esc(c.ateh||"")}"${c.ate?"":" disabled"} title="Hora limite no último dia (opcional)"></span></label>
       <label>Pedido mínimo (R$)<input data-f="min" inputmode="decimal" value="${c.min?String(c.min).replace(".",","):""}" placeholder="sem mínimo"></label>
       ${c.frete?"":`<details class="cpesc" data-ei="${i}"${CP.open.has(i)?" open":""}><summary>Vale para: <b>${esc(cpEscTxt(c.esc))}</b></summary><div class="cpescbody">${cpEscBody(c)}</div></details>`}
@@ -2341,6 +2343,7 @@ function cpRender(){
       cpRender(); return }
     const i=e.target.closest("[data-f]"); if(!i||!CP.work) return; const c=CP.work[+i.closest("[data-i]").dataset.i], f=i.dataset.f;
     if(f==="pct"){ const v=cbNum(i.value); if(v>0) c.pct=Math.max(0.1,Math.min(90,Math.round(v*100)/100)) }
+    else if(f==="cid") c.cid=["fatima","vicentina","todas"].includes(i.value)?i.value:"fatima";
     else if(f==="uni") c.max=i.checked?1:0;
     else if(f==="max") c.max=Math.max(0,Math.min(100000,parseInt(String(i.value).replace(/\D/g,""))||0));
     else if(f==="ate"){ c.ate=i.value||""; if(!c.ate) c.ateh="" }
@@ -2356,16 +2359,16 @@ function cpRender(){
     if(!/^[A-Z0-9_-]{3,20}$/.test(code)){ toast("O código precisa ter de 3 a 20 letras ou números, sem espaço."); return }
     if(CP.work.some(c=>c.code===code)){ toast("Já existe um cupom com esse código."); return }
     if(!frete&&!(v>0&&v<=90)){ toast("Digite o desconto em % (de 1 a 90)."); return }
-    CP.work.push({code,pct:Math.round(v*100)/100,frete,ativo:true,ate:"",min:0,pix:false,esc:[]}); $("#cpCode").value=""; $("#cpPct").value=""; cpRender();
+    CP.work.push({code,pct:Math.round(v*100)/100,frete,cid:frete?$("#cpCid").value:"fatima",ativo:true,ate:"",min:0,pix:false,esc:[]}); $("#cpCode").value=""; $("#cpPct").value=""; cpRender();
   };
   $("#cpAdd").addEventListener("click",add);
-  $("#cpTipo").addEventListener("change",()=>{ $("#cpPctL").style.display=$("#cpTipo").value==="frete"?"none":"" });
+  $("#cpTipo").addEventListener("change",()=>{ $("#cpPctL").style.display=$("#cpTipo").value==="frete"?"none":""; $("#cpCidL").style.display=$("#cpTipo").value==="frete"?"":"none" });
   $("#cpPct").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); add() } });
   $("#cpReload").addEventListener("click",()=>{ if(CP.pub){ CP.work=cpClone(CP.pub); cpRender() } });
   $("#cpPub").addEventListener("click",async()=>{
     if(!CP.work||!shared||!dbRef){ toast("Sem conexão com o banco."); return }
     if(JSON.stringify(CP.work)===JSON.stringify(CP.pub)){ toast("Nada mudou"); return }
-    const r=await askConfirm({title:"Publicar os cupons?",text:"Os clientes passam a usar estes cupons na página de pedidos agora:\n"+(CP.work.length?CP.work.map(c=>`${c.code}: ${c.frete?"frete grátis":"−"+pcShow(c.pct)+"%"}${c.ativo?"":" (desligado)"}${c.ate?" · até "+cpQuando(c):""}${c.min?" · mínimo "+brl(c.min):""}${c.pix?" · só Pix/dinheiro":""}${c.max===1?" · uso único":c.max?" · máx. "+c.max+" usos":""}${c.frete?"":" · vale para: "+cpEscTxt(c.esc)}`).join("\n"):"(nenhum cupom)"),ok:"Publicar"});
+    const r=await askConfirm({title:"Publicar os cupons?",text:"Os clientes passam a usar estes cupons na página de pedidos agora:\n"+(CP.work.length?CP.work.map(c=>`${c.code}: ${c.frete?"frete grátis ("+cpCidTxt(c.cid)+")":"−"+pcShow(c.pct)+"%"}${c.ativo?"":" (desligado)"}${c.ate?" · até "+cpQuando(c):""}${c.min?" · mínimo "+brl(c.min):""}${c.pix?" · só Pix/dinheiro":""}${c.max===1?" · uso único":c.max?" · máx. "+c.max+" usos":""}${c.frete?"":" · vale para: "+cpEscTxt(c.esc)}`).join("\n"):"(nenhum cupom)"),ok:"Publicar"});
     if(!r) return;
     try{
       await cpUsos(CP.work); const items=cpItems(CP.work);

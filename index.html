@@ -804,7 +804,7 @@ async function cupFetch(){
     if(!r.ok) return null;
     const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
     const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
-    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),frete:!!(f.frete&&f.frete.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
+    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={cid:(f.cid&&f.cid.stringValue)||"fatima",pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),frete:!!(f.frete&&f.frete.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
     return L;
   }catch(e){ return null }
 }
@@ -824,7 +824,9 @@ function cupCalc(ids){
   if(rec.min>0&&cheioC<Math.round(rec.min*100)){ R.msg="Pedido mínimo de "+brl(rec.min)+" em produtos para usar este cupom (faltam "+brl((Math.round(rec.min*100)-cheioC)/100)+")."; R.cls="warn"; return R }
   if(rec.frete){      // frete grátis: o desconto é o valor da entrega (só entrega na cidade com taxa fixa)
     if(modo()!=="Entrega"){ R.msg="Este cupom é de frete grátis e vale só para entrega. Troque para “Entrega” para usar."; R.cls="warn"; return R }
-    if(cidade()!==FEE_CITY){ R.msg="Este cupom de frete grátis vale só para entregas em "+FEE_CITY+" (em "+OUTRA_CID+" a entrega é feita pelo Mais Delivery)."; R.cls="warn"; return R }
+    const cidCup=rec.cid==="vicentina"||rec.cid==="todas"?rec.cid:"fatima";   // cidade do frete grátis, definida na Gerência da cozinha
+    if(cidCup==="fatima"&&cidade()!==FEE_CITY){ R.msg="Este cupom de frete grátis vale só para entregas em "+FEE_CITY+" (em "+OUTRA_CID+" a entrega é feita pelo Mais Delivery)."; R.cls="warn"; return R }
+    if(cidCup==="vicentina"&&cidade()!==OUTRA_CID){ R.msg="Este cupom de frete grátis vale só para entregas em "+OUTRA_CID+"."; R.cls="warn"; return R }
     const fee=feeNow(); if(!(fee>0)){ R.msg="Não há taxa de entrega para descontar neste pedido."; R.cls="warn"; return R }
     R.ok=true; R.frete=true; R.pct=0; R.D=fee; R.msg="✓ Cupom "+CUP.code+" aplicado: frete grátis, você economiza "+brl(fee)+"."; R.cls="ok"; return R;
   }
