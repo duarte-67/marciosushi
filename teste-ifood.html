@@ -368,7 +368,12 @@ textarea{resize:none;min-height:68px}
 .row.combo .th .cimg[src*="tem-hot.jpg"],.row.combo .th .cimg[src*="tem-cru.jpg"],.row.combo .th .cimg[src*="combo-1.jpg"],.row.combo .th .cimg[src*="combo-3.jpg"]{height:78px;aspect-ratio:4/3}
 .row .th .add,.row.combo .th .add{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%;background:#fff;color:var(--orange);font-size:0;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .row.nophoto .th .add{box-shadow:none;border:1.5px solid var(--orange)}
-.row .th .add::after{content:"+";font-size:24px;line-height:1;font-weight:600}
+.row .th .add{position:relative}
+.row .th .add::before,.row .th .add::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:2.4px;border-radius:2px;background:var(--orange);transform:translate(-50%,-50%);font-size:0}
+.row .th .add::after{width:2.4px;height:14px}
+.row .th .step button{position:relative;font-size:0;line-height:0}
+.row .th .step button::before,.row .th .step button[data-a=inc]::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2.4px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)}
+.row .th .step button[data-a=inc]::after{width:2.4px;height:12px}
 .row .th .step,.row.combo .th .step{min-height:36px;width:auto;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .row .th .step button,.row.combo .th .step button{width:34px;height:36px;flex:0 0 34px;font-size:20px}
 .row .th .step span{min-width:22px;font-size:14px}
