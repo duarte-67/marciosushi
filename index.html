@@ -326,6 +326,98 @@ textarea{resize:none;min-height:68px}
 .grp .cuprow button{min-height:48px}
 .li .step{transform:none}
 .sh-foot .send{min-height:56px;font-size:17px}
+
+/* ===== TESTE · cardápio em lista, estilo iFood: foto pequena ao lado, nome e preço, visual limpo ===== */
+.testbar{background:#1C1B1A;color:#F4F4F4;font-size:12.5px;text-align:center;padding:8px 12px}
+.testbar a{color:#F05A1E;font-weight:700;margin-left:8px}
+.sec{padding-top:20px;scroll-margin-top:46px}
+.sec h2{font-family:var(--sans);font-size:19px;font-weight:800;letter-spacing:-.01em}
+.sec h2 small{font-family:var(--sans)}
+.sec .rule,.sec .intro,.sec .intro.clamp,.sec .introbtn{display:none!important}
+.sec{padding-top:0;margin-top:22px}
+.sec h2{margin:0 0 22px;line-height:1.15}
+.card{background:#fff;border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+.row,.row.combo{display:grid;grid-template-columns:1fr 104px;grid-template-areas:"tx th";gap:12px;padding:14px 14px;align-items:start;position:static}
+.row.nophoto,.row.combo.nophoto{grid-template-columns:1fr auto}
+.row+.row{border-top:1px solid #ececec}
+.row.has,.row.combo.has{background:#fff;box-shadow:inset 3px 0 0 var(--orange)}
+.row .tx{grid-area:tx;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row .th{grid-area:th;position:relative;width:104px;min-height:44px}
+.row.nophoto .th{width:auto;align-self:end}
+.row .nm,.row.combo .nm{font-family:var(--sans);font-size:15.5px;font-weight:700;line-height:1.25;display:block}
+.row .star,.row.combo .star{position:static;align-self:flex-start;box-shadow:none;background:none;color:var(--burnt);padding:0;font-size:11.5px;letter-spacing:.04em;text-transform:none;font-weight:700}
+.row .ds,.row.combo .ds{align-self:stretch;font-size:13px;line-height:1.35;color:var(--muted);max-width:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row.hascomp .ds{display:block;overflow:visible}
+.row .ds:empty{display:none}
+.row .cs{display:block;font-weight:600;color:var(--burnt)}
+.row .cmp summary{cursor:pointer;color:var(--coal);font-weight:600;font-size:12.5px;list-style:none;margin-top:3px;text-decoration:underline;text-underline-offset:2px}
+.row .cmp summary::-webkit-details-marker{display:none}
+.row .cmp .cl{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--coal)}
+.row .cmp .cl li span{font-weight:700;color:var(--burnt);margin-right:6px}
+.row .pl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
+.row .pr,.row.combo .pr{font-family:var(--sans);font-size:15px;font-weight:700;text-align:left;white-space:nowrap}
+.row .pr s{display:inline;margin-right:6px;font-size:12px}
+.row .pr .pxn{display:block;margin-top:1px}
+.row .unm{font-size:12px;color:var(--muted)}
+.row .th .cimg,.row.combo .th .cimg{display:block;width:104px;height:104px;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#e9e7e4;cursor:zoom-in}
+.row .th .ctl,.row.combo .th .ctl{position:absolute;right:-4px;bottom:-6px;z-index:2;grid-area:auto;justify-self:auto;align-self:auto}
+.row.nophoto .th .ctl{position:static;margin-right:-6px}
+.row.combo .th{padding-bottom:22px}
+.row.combo .th .ctl{right:-6px;bottom:-4px}
+.row.combo .th .cimg[src*="tem-hot.jpg"],.row.combo .th .cimg[src*="tem-cru.jpg"],.row.combo .th .cimg[src*="combo-1.jpg"],.row.combo .th .cimg[src*="combo-3.jpg"]{height:78px;aspect-ratio:4/3}
+.row .th .add,.row.combo .th .add{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%;background:#fff;color:var(--orange);font-size:0;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.row.nophoto .th .add{box-shadow:none;border:1.5px solid var(--orange)}
+.row .th .add{position:relative}
+.row .th .add::before,.row .th .add::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:2.4px;border-radius:2px;background:var(--orange);transform:translate(-50%,-50%);font-size:0}
+.row .th .add::after{width:2.4px;height:14px}
+.row .th .step button{position:relative;font-size:0;line-height:0}
+.row .th .step button::before,.row .th .step button[data-a=inc]::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2.4px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)}
+.row .th .step button[data-a=inc]::after{width:2.4px;height:12px}
+.row .th .step,.row.combo .th .step{min-height:36px;width:auto;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.row .th .step button,.row.combo .th .step button{width:34px;height:36px;flex:0 0 34px;font-size:20px}
+.row .th .step span{min-width:22px;font-size:14px}
+
+/* ===== rodapé Brotherhood Solutions (prévia) ===== */
+footer,footer.wrap{padding-bottom:26px}
+.bh{background:#02030a;color:#dfe6f3;margin:0;padding:22px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgba(46,120,255,.35);box-shadow:0 -12px 40px -22px rgba(30,107,255,.55)}
+.bh-in{max-width:720px;margin:0 auto;display:grid;gap:14px;justify-items:center;text-align:center}
+.bh-logo{width:84px;height:84px;border-radius:50%;display:block;margin:0 auto;box-shadow:0 0 0 1px rgba(80,150,255,.25),0 0 28px rgba(30,107,255,.35)}
+.bh-slogan{margin:8px 0 0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#aab6cc}
+.bh-slogan b{color:#38b6ff;font-weight:700}
+.bh-dif{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:420px}
+.bh-dif li{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(120,160,255,.16);font-size:13px;font-weight:600;color:#e9eef9}
+.bh-dif svg{color:#38b6ff;flex:none}
+.bh-soc{display:flex;gap:12px;justify-content:center}
+.bh-soc a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#e9eef9;background:rgba(255,255,255,.06);border:1px solid rgba(120,160,255,.25);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.bh-soc a:hover,.bh-soc a:active{background:#1e6bff;border-color:#1e6bff;color:#fff}
+.bh-mail{font-size:12.5px;color:#8fa0bd;text-decoration:none;word-break:break-all}
+.bh-base{width:100%;border-top:1px solid rgba(255,255,255,.1);padding-top:10px;display:grid;gap:4px;font-size:11.5px;color:#7f8ca6}
+.bh-base p{margin:0}
+.bh-base a{color:#9fb0cc;text-decoration:none}
+.bh-base i{font-style:normal;margin:0 8px;opacity:.6}
+@media (min-width:640px){
+  .bh{padding:22px 24px 16px}
+  .bh-in{grid-template-columns:1fr 1fr;gap:14px 34px;text-align:left;justify-items:stretch;align-items:center}
+  .bh-brand{display:flex;align-items:center;gap:18px}
+  .bh-logo{margin:0}
+  .bh-slogan{margin:0}
+  .bh-soc{justify-content:flex-end}
+  .bh-mail{grid-column:1/-1;text-align:center;order:4}
+  .bh-base{grid-column:1/-1;order:5;grid-template-columns:1fr auto;align-items:center}
+}
+body.hascart{padding-bottom:0}
+body.hascart .bh{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* v5: logo centralizada em cima, slogan menor, tudo centralizado e compacto */
+.bh,.bh-in{text-align:center}
+.bh{padding:18px 18px calc(12px + env(safe-area-inset-bottom))}
+.bh-in{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:720px}
+.bh-brand{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.bh-logo{width:68px;height:68px;margin:0;box-shadow:0 0 0 1px rgba(80,150,255,.25),0 0 16px rgba(30,107,255,.3)}
+.bh-slogan{margin:0;font-size:9.5px;letter-spacing:.16em;line-height:1.4}
+.bh-soc a{width:38px;height:38px}
+.bh-mail{width:auto;text-align:center;font-size:12px}
+.bh-base{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding-top:9px;margin-top:2px}
+@media (min-width:640px){ .bh{padding:18px 24px 12px} .bh-in{display:flex;flex-direction:column} .bh-brand{display:flex;flex-direction:column} .bh-mail{grid-column:auto;text-align:center} .bh-base{display:flex;flex-direction:column;grid-column:auto} }
 </style>
 </head>
 <body>
@@ -357,13 +449,24 @@ textarea{resize:none;min-height:68px}
   <p>Pedidos pelo WhatsApp <strong>(67) 99930-1185</strong></p>
   <p style="margin-top:4px">@marciosushi.oficial</p>
   <p style="margin-top:10px;font-size:11px;opacity:.65;line-height:1.4">Medimos como o cardápio é usado para melhorar a sua experiência: aparelho, tempo na página e localização aproximada (cidade). Não guardamos nome, telefone nem endereço.</p>
-  <div class="credit">
-    <div class="orn" aria-hidden="true"><i></i></div>
-    <p class="cr-k">Site criado por</p>
-    <p class="cr-n">Brotherhood <em>Solutions</em></p>
-    <p class="cr-c"><a href="mailto:contato.brotherhoodsolutions@gmail.com">contato.brotherhoodsolutions@gmail.com</a></p>
-  </div>
 </footer>
+<section class="bh" aria-label="Brotherhood Solutions">
+  <div class="bh-in">
+    <div class="bh-brand">
+      <img class="bh-logo" src="img/brotherhood.jpg?v=1" alt="Brotherhood Solutions" width="120" height="120">
+      <p class="bh-slogan">Juntos por <b>soluções</b> melhores.</p>
+    </div>
+    <div class="bh-soc" aria-label="Redes sociais">
+      <a href="https://www.instagram.com/brotherhoodsolutions3/" target="_blank" rel="noopener" aria-label="Instagram @brotherhoodsolutions3"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg></a>
+    </div>
+    <a class="bh-mail" href="mailto:contato.brotherhoodsolutions@gmail.com">contato.brotherhoodsolutions@gmail.com</a>
+    <div class="bh-base">
+      <p>© 2026 Brotherhood Solutions. Todos os direitos reservados.</p>
+      <p><a href="#">Política de Privacidade</a><i>·</i><a href="#">Termos de Uso</a></p>
+    </div>
+  </div>
+</section>
+
 
 <div class="bar" id="bar"><button id="openCart" aria-label="Ver pedido">
   <span class="cnt"><span class="badge" id="bCount">0</span> Ver pedido</span>
@@ -634,17 +737,14 @@ MENU.forEach(s=>{
     const id = s.id+"-"+i;
     const row = document.createElement("div");
     row.className="row"; row.id="r-"+id;
-    row.innerHTML = it[4] ? `
-      <img class="cimg" src="${it[4]}" alt="${(it[5]?"":(PRE[s.id]||"")+" ")}${it[0]} (foto real)" loading="lazy" width="${(IMG_DIM[it[4].split("?")[0]]||[800,502])[0]}" height="${(IMG_DIM[it[4].split("?")[0]]||[800,502])[1]}">
-      <div class="nm">${it[0]}${it[5]?"":unTxt}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
-      <div class="pr">${brl(it[1])}</div>
-      <div class="ds">${it[5]?`<b class="cs">${it[3]}</b><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul>`:it[3]}</div>
-      <div class="ctl"></div>` : `
-      <div class="nm">${it[0]}${unTxt}${it[2]?'<span class="star">★ Mais pedido</span>':''}</div>
-      <div class="pr">${brl(it[1])}</div>
-      ${it[3]?`<div class="ds">${it[3]}</div>`:`<div class="ds"></div>`}
-      <div class="ctl"></div>`;
-    if(it[4]) row.classList.add("combo");
+    const star = it[2]?'<span class="star">★ Mais pedido</span>':'';
+    const unT = (!it[5] && um) ? `${um[1]} ${+um[1]===1?"unidade":"unidades"}` : "";
+    const ds = it[5] ? `<span class="cs">${it[3]}</span><details class="cmp"><summary>Ver composição</summary><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul></details>` : (it[3]||"");
+    const dm = it[4] ? (IMG_DIM[it[4].split("?")[0]]||[800,502]) : null;
+    const img = it[4] ? `<img class="cimg" src="${it[4]}" alt="${(it[5]?"":(PRE[s.id]||"")+" ")}${it[0]}" loading="lazy" width="${dm[0]}" height="${dm[1]}">` : "";
+    row.innerHTML = `<div class="tx"><div class="nm">${it[0]}</div>${star}<div class="ds">${ds}</div><div class="pl"><div class="pr">${brl(it[1])}</div>${unT?`<span class="unm">${unT}</span>`:""}</div></div><div class="th">${img}<div class="ctl"></div></div>`;
+    if(it[4]) row.classList.add("combo"); else row.classList.add("nophoto");
+    if(it[5]) row.classList.add("hascomp");
     card.appendChild(row);
   });
   if(s.id!=="beb") card.insertAdjacentHTML("afterend",`<p class="real">📷 Fotos reais, feitas na nossa cozinha</p>`);   // todas as categorias, menos bebidas
