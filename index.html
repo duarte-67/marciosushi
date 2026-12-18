@@ -268,9 +268,9 @@ textarea{resize:none;min-height:68px}
 
 /* ===== v2 · redesenho com base em UX (Gestalt, hierarquia, Hick, Fitts, leitura em F/Z) ===== */
 /* Z: logo → status → ação principal. Status e horário juntos (proximidade); a ação fica separada e grande */
-.hero{padding:22px 0 30px}
-.hero .wrap{gap:12px}
-.logo{width:min(230px,58vw)}
+.hero{padding:16px 0 22px}
+.hero .wrap{gap:10px}
+.logo{width:min(150px,40vw)}
 .hoursnote{margin-top:-6px}
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;min-height:52px;padding:0 30px;border-radius:99px;background:var(--orange);color:#fff;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 12px 24px -12px rgba(200,67,18,.75);transition:transform .15s,background .15s}
 .cta:active{transform:scale(.97);background:var(--burnt)}
@@ -333,7 +333,6 @@ textarea{resize:none;min-height:68px}
     <div class="tag">Feito na hora · Pedido pelo WhatsApp</div>
     <div class="open" id="storeStatus">Pedidos abertos</div>
     <div class="hoursnote" id="hoursNote">🕒 Entregas e retiradas das 17h às 23h · agende para qualquer dia</div>
-    <a class="cta" id="cta" href="#combo">Escolher meus sushis <span aria-hidden="true">↓</span></a>
   </div>
 </header>
 
@@ -658,7 +657,6 @@ MENU.forEach(s=>{
   menu.appendChild(sec);
 });
 // subtítulos duplicados (ex.: "Tradicionais · 5 un") ficam como estão
-$("#cta").addEventListener("click",e=>{ e.preventDefault(); setActive(MENU[0].id,true); goTo(MENU[0].id); });
 
 function ctl(id, small){
   const q = cart[id]||0;
