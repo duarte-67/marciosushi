@@ -181,9 +181,12 @@ textarea:focus,input:focus{outline:none;border-color:var(--orange)}
 .btn.danger{background:var(--late);color:#fff}
 .mdl{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:18px}
 .mdl.hide{display:none}
-.mbox{background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mbox{background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:hidden}
+.mbox>*{flex:0 0 auto}
 .mbox h3{margin:0 0 8px;font-size:20px;color:#fff}
 .mbox p{margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--pearl);white-space:pre-line}
+.mbox p{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+.mbox .medit{flex:0 1 auto;min-height:0;overflow-y:auto}
 .mbox .mchk{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:10px 12px;background:var(--ink);border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
 .mbox .mchk input{width:20px;height:20px;flex:0 0 auto;margin-top:1px}
 .mbox #mType{width:100%;padding:12px 14px;font-size:16px;margin:0 0 14px;background:var(--ink);color:var(--pearl);border:1px solid var(--late);border-radius:12px;font-family:inherit;text-transform:uppercase}
