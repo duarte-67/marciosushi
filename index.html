@@ -979,13 +979,11 @@ const io = new IntersectionObserver(es=>{
   es.forEach(e=>{ if(e.isIntersecting) setActive(e.target.id,false); });
 },{rootMargin:"-30% 0px -60% 0px"});
 document.querySelectorAll(".sec").forEach(s=>io.observe(s));
-/* última seção: altura suficiente para também ficar no topo da tela ao clicar */
-function fitLast(){
-  const secs=document.querySelectorAll(".sec"), last=secs[secs.length-1];
-  const nav=document.querySelector(".nav").offsetHeight, ft=document.querySelector("footer").offsetHeight;
-  last.style.minHeight=Math.max(0, window.innerHeight-nav-ft-8)+"px";
-}
-fitLast(); window.addEventListener("resize",fitLast);
+/* última seção: ao rolar até o fim da página, o botão da última categoria fica ativo */
+window.addEventListener("scroll",()=>{
+  if(Date.now()<lock) return;
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-6){ const secs=document.querySelectorAll(".sec"); if(secs.length) setActive(secs[secs.length-1].id,false) }
+},{passive:true});
 setActive(MENU[0].id,false);
 
 refresh();
