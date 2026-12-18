@@ -580,7 +580,7 @@ const MENU = [
  {id:"combo", nome:"Combos", sub:"", un:"",
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
   itens:[
-  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=4",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
+  ["Combo 1",142,0,"5 sabores · 30 peças · acompanha 2 Cocas 350 ml","img/combo-1.jpg?v=4",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial","2 latas Coca-Cola 350 ml"]],
   ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg?v=4",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
   ["Combo 3",222,0,"6 sabores · 31 peças","img/combo-3.jpg?v=4",["5 un Hossomaki Salmão","5 fatias Sashimi","5 un Joy Salmão + Brie","5 un Joy Salmão Tradicional","5 un Joy Salmão + Amêndoa","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
   ["Combo 4",230,0,"6 sabores · 46 peças","img/combo-4.jpg?v=4",["10 un Uramaki Salmão Grelhado Especial","10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","5 un Hot Roll Salmão Grelhado","5 un Hot Roll Salmão Batidinho","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
@@ -749,7 +749,7 @@ MENU.forEach(s=>{
     row.className="row"; row.id="r-"+id;
     const star = it[2]?'<span class="star">★ Mais pedido</span>':'';
     const unT = (!it[5] && um) ? `${um[1]} ${+um[1]===1?"unidade":"unidades"}` : "";
-    const ds = it[5] ? `<span class="cs">${it[3]}</span><details class="cmp"><summary>Ver composição</summary><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul></details>` : (it[3]||"");
+    const ds = it[5] ? `<span class="cs">${it[3]}</span><details class="cmp"><summary>Ver composição</summary><ul class="cl">${it[5].map(x=>{const m=x.match(/^(\d+ (?:un|fatias|latas))\s+(.*)$/);return `<li><span>${m[1]}</span>${m[2]}</li>`}).join("")}</ul></details>` : (it[3]||"");
     const dm = it[4] ? (IMG_DIM[it[4].split("?")[0]]||[800,502]) : null;
     const img = it[4] ? `<img class="cimg" src="${it[4]}" alt="${(it[5]?"":(PRE[s.id]||"")+" ")}${it[0]}" loading="lazy" width="${dm[0]}" height="${dm[1]}">` : "";
     row.innerHTML = `<div class="tx"><div class="nm">${it[0]}</div>${star}<div class="ds">${ds}</div><div class="pl"><div class="pr">${brl(it[1])}</div>${unT?`<span class="unm">${unT}</span>`:""}</div></div><div class="th">${img}<div class="ctl"></div></div>`;
