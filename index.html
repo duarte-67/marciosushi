@@ -82,8 +82,19 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .sec .intro{font-size:14.5px;line-height:1.55;color:#4a4947;margin:0 0 14px;max-width:62ch}
 .again{max-width:720px;margin:22px auto 0;padding:0 18px}
 .again[hidden]{display:none}
-.again h2{font-family:var(--serif);font-weight:600;font-size:26px;letter-spacing:-.01em;margin:0}
+.again h2{font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:-.01em;margin:0}
 .again .sub{font-size:13.5px;color:var(--muted);margin:2px 0 0}
+.ag-head{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 16px;cursor:pointer;box-shadow:0 10px 26px -20px rgba(28,27,26,.4);-webkit-tap-highlight-color:transparent}
+.ag-head:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.ag-head .ag-ic{flex:none;font-size:22px;line-height:1}
+.ag-head .ag-tx{flex:1;min-width:0}
+.ag-head .ag-tx .sub{display:block;margin:1px 0 0}
+.ag-head .ag-title{display:block;font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:-.01em;line-height:1.2}
+.ag-head .ag-chev{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pearl);display:grid;place-items:center;transition:transform .2s}
+.ag-head .ag-chev svg{width:14px;height:14px;stroke:var(--coal);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.again.ag-on .ag-chev{transform:rotate(180deg)}
+.ag-body{display:none;padding-top:2px}
+.again.ag-on .ag-body{display:block}
 .ag{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px;box-shadow:0 10px 26px -20px rgba(28,27,26,.4)}
 .ag .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--burnt)}
 .ag .top b{font-family:var(--serif);font-size:18px;letter-spacing:0;text-transform:none;color:var(--coal)}
@@ -1022,7 +1033,7 @@ $("#forget").addEventListener("click",()=>{
 
 /* ---------- peça de novo: últimos pedidos do cliente (cookie ms-historico) ---------- */
 const HIST_MAX = 5, HIST_SHOW = 3;
-let histAll = false;
+let histAll = false, agOpen = false;   // "Peça de novo" começa fechada
 function histLoad(){ let s=null; try{ s=localStorage.getItem("ms-historico") }catch(e){} if(!s) s=cookieGet("ms-historico"); try{ const h=s?JSON.parse(s):[]; return Array.isArray(h)?h:[] }catch(e){ return [] } }
 function histSave(h){ const s=JSON.stringify(h); try{ localStorage.setItem("ms-historico",s); cookieSet("ms-historico","",0) }catch(e){ cookieSet("ms-historico",s,365) } }
 function histAdd(){
@@ -1057,16 +1068,17 @@ function renderAgain(){
   const list = histLoad().map(o=>({o,r:histResolve(o)})).filter(x=>x.r.ok.length);
   if(!list.length){ box.hidden=true; box.innerHTML=""; return; }
   const show = histAll ? list : list.slice(0,HIST_SHOW);
-  box.hidden=false;
-  box.innerHTML = `<h2>Peça de novo</h2><p class="sub">Seus últimos pedidos, prontos para repetir.</p>` + show.map(({o,r},n)=>{
+  box.hidden=false; box.classList.toggle("ag-on",agOpen);
+  box.innerHTML = `<button type="button" class="ag-head" id="agHead" aria-expanded="${agOpen}" aria-controls="agBody"><span class="ag-ic" aria-hidden="true">🔁</span><span class="ag-tx"><strong class="ag-title">Peça de novo</strong><span class="sub">${list.length===1?"1 pedido anterior":list.length+" pedidos anteriores"} · toque para ${agOpen?"fechar":"ver"}</span></span><span class="ag-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="ag-body" id="agBody" role="region" aria-label="Seus últimos pedidos">` + show.map(({o,r},n)=>{
     const tot = r.ok.reduce((a,x)=>a+x.q*unit(ITEMS[x.k]),0);
     return `<div class="ag"><div class="top"><span>${histWhen(o.t)}</span><b>${brl(tot)}</b></div>
       <ul>${r.ok.map(x=>`<li><span>${x.q}x</span>${(ITEMS[x.k].pre?ITEMS[x.k].pre+" ":"")+ITEMS[x.k].nome}</li>`).join("")}</ul>
       ${r.gone.length?`<p class="gone">${r.gone.length===1?"1 item não está mais":r.gone.length+" itens não estão mais"} no cardápio e ficou de fora.</p>`:""}
       <button type="button" class="again-btn" data-ag="${list.indexOf(list.find(y=>y.o===o))}">Pedir de novo</button></div>`;
-  }).join("") + (list.length>HIST_SHOW ? `<button type="button" class="linkbtn more-ag" id="agMore">${histAll?"Mostrar menos":"Ver pedidos mais antigos"}</button>` : "");
+  }).join("") + (list.length>HIST_SHOW ? `<button type="button" class="linkbtn more-ag" id="agMore">${histAll?"Mostrar menos":"Ver pedidos mais antigos"}</button>` : "") + `</div>`;
 }
 document.addEventListener("click",e=>{
+  const hd=e.target.closest("#agHead"); if(hd){ agOpen=!agOpen; const bx=$("#again"); bx.classList.toggle("ag-on",agOpen); hd.setAttribute("aria-expanded",agOpen); const sb=hd.querySelector(".sub"); if(sb) sb.textContent=sb.textContent.replace(/toque para (ver|fechar)/,"toque para "+(agOpen?"fechar":"ver")); return; }
   const m=e.target.closest("#agMore"); if(m){ histAll=!histAll; renderAgain(); return; }
   const b=e.target.closest("[data-ag]"); if(!b) return;
   const list = histLoad().map(o=>histResolve(o)).filter(r=>r.ok.length);
