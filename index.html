@@ -457,7 +457,7 @@ const FEE_CITY = "Fátima do Sul";   // cidade com entrega própria
 const OUTRA_CID = "Vicentina";      // outra cidade: entrega pelo Mais Delivery, com frete fixo
 const DELIVERY_FEE_OUTRA = 20;      // frete fixo em Vicentina (R$) — ajuste aqui
 
-const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,800],"img/combo-3.jpg":[800,600],"img/combo-4.jpg":[800,800],"img/combo-5.jpg":[800,800],"img/combo-6.jpg":[800,800],"img/combo-7.jpg":[800,800]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
+const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,800],"img/combo-3.jpg":[800,600],"img/combo-4.jpg":[800,800],"img/combo-5.jpg":[800,800],"img/combo-6.jpg":[800,800],"img/combo-7.jpg":[800,800],"img/bebida-coca.jpg":[500,500]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
 const MENU = [
  {id:"combo", nome:"Combos", sub:"Montados para você", un:"",
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
@@ -536,11 +536,15 @@ const MENU = [
   intro:"Salmão em fatias, sem arroz: o sabor do peixe em primeiro plano.",
   itens:[
   ["5 fatias de salmão",38,0,"Fatias de salmão cru, só o salmão."],
-  ["10 fatias de salmão",72,1,"Dez fatias de salmão cru, para dividir ou saborear com calma."]]}
+  ["10 fatias de salmão",72,1,"Dez fatias de salmão cru, para dividir ou saborear com calma."]]},
+ {id:"beb", nome:"Bebidas", sub:"", un:"",
+  intro:"Para acompanhar o seu pedido.",
+  itens:[
+  ["Coca-Cola",7,0,"Lata de Coca-Cola.","img/bebida-coca.jpg?v=1"]]}
 ];
 
 // índice plano
-const PRE = {combo:"",urat:"Uramaki",ures:"Uramaki",hoss:"Hossomaki",hot:"Hot Roll",hote:"Hot Roll",joy:"Joy",nig:"Niguiri",tem:"Temaki",sas:"Sashimi"};
+const PRE = {combo:"",urat:"Uramaki",ures:"Uramaki",hoss:"Hossomaki",hot:"Hot Roll",hote:"Hot Roll",joy:"Joy",nig:"Niguiri",tem:"Temaki",sas:"Sashimi",beb:"Bebida"};
 const ITEMS = {};
 MENU.forEach(s=>s.itens.forEach((it,i)=>{ if(!it) return;
   const id = s.id+"-"+i;

@@ -832,7 +832,7 @@ body.ks .vr .btn{font-size:20px;padding:16px 26px;border-radius:16px}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
 const KEY="ms-kitchen-orders", MODEKEY="ms-kitchen-mode";
-const CATS=[["Uramaki","Uramakis"],["Hossomaki","Hossomakis"],["Hot Roll","Hot Rolls"],["Joy","Joy"],["Niguiri","Niguiri"],["Temaki","Temakis"],["Sashimi","Sashimi"]];
+const CATS=[["Uramaki","Uramakis"],["Hossomaki","Hossomakis"],["Hot Roll","Hot Rolls"],["Joy","Joy"],["Niguiri","Niguiri"],["Temaki","Temakis"],["Sashimi","Sashimi"],["Bebida","Bebidas"]];
 const $=s=>document.querySelector(s);
 const mapOk=u=>{ try{ const x=new URL(String(u||"")); const h=x.hostname.toLowerCase(), p=x.pathname; return x.protocol==="https:"&&((/^(www\.)?google\.com(\.br)?$/.test(h)&&p.indexOf("/maps")===0)||h==="maps.google.com"||h==="maps.app.goo.gl"||(h==="goo.gl"&&p.indexOf("/maps")===0)) }catch(e){ return false } };
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -856,7 +856,7 @@ const PREP={
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 /*PRECOS_INI*/
 const TAXA_ENTREGA=10, CIDADE_TAXA="Fátima do Sul", TAXA_OUTRA=20, CIDADE_OUTRA="Vicentina";   // frete fixo: Fátima R$ 10 · Vicentina (Mais Delivery) R$ 20
-const PRECOS_RAW=[["Combo 1","",142],["Combo 2","",183],["Combo 3","",222],["Combo 4","",230],["Combo 5","",296],["Combo 6","",190],["Combo 7","",286],["Uramaki Filadélfia","5 un",22],["Uramaki Salmão Grelhado com Kani","5 un",21],["Uramaki Salmão Grelhado","5 un",22],["Uramaki Croc","5 un",21],["Uramaki Salmão com Pepino","5 un",21],["Uramaki Califórnia","5 un",19],["Uramaki Alcapone","5 un",19],["Uramaki Filadélfia Especial","5 un",26],["Uramaki Filadélfia Batidinho","5 un",24],["Uramaki Salmão Grelhado Especial","5 un",24],["Uramaki Croc Especial","5 un",24],["Uramaki Califórnia Especial","5 un",20],["Uramaki Califórnia com Kewpie","5 un",20],["Uramaki Alcapone Especial","5 un",20],["Uramaki Alcapone com Kewpie","5 un",20],["Hossomaki Salmão","5 un",21],["Hossomaki Salmão Filadélfia","5 un",21],["Hossomaki Salmão Grelhado","5 un",19],["Hossomaki Grelhado + Kani","5 un",19],["Hossomaki Kani","5 un",18],["Hossomaki Pepino","5 un",18],["Hot Roll Filadélfia","5 un",21],["Hot Roll Salmão + Kani","5 un",21],["Hot Roll Geleia de Pimenta","5 un",24],["Hot Roll Salmão Batidinho","5 un",24],["Hot Roll Salmão Grelhado","5 un",24],["Hot Roll Couve Crispy","5 un",23],["Joy Salmão","1 un",7],["Joy Salmão Maçaricado + Geleia de Pimenta","1 un",8],["Joy Salmão + Brie","1 un",9],["Joy Salmão + Amêndoa","1 un",7],["Joy Salmão + Couve Crispy","1 un",6],["Joy Salmão Maçaricado + Pimenta Biquinho","1 un",7],["Joy Salmão Maçaricado + Couve Crispy","1 un",7],["Joy Salmão Maçaricado + Amêndoa","1 un",8],["Niguiri Salmão","1 un",7],["Niguiri Salmão Maçaricado Caramelizado + Cream Cheese","1 un",8],["Temaki Salmão Cru","1 un",38],["Temaki Salmão Grelhado","1 un",38],["Temaki Hot Temaki","1 un",45],["Sashimi 5 fatias de salmão","",38],["Sashimi 10 fatias de salmão","",72]];
+const PRECOS_RAW=[["Combo 1","",142],["Combo 2","",183],["Combo 3","",222],["Combo 4","",230],["Combo 5","",296],["Combo 6","",190],["Combo 7","",286],["Bebida Coca-Cola","",7],["Uramaki Filadélfia","5 un",22],["Uramaki Salmão Grelhado com Kani","5 un",21],["Uramaki Salmão Grelhado","5 un",22],["Uramaki Croc","5 un",21],["Uramaki Salmão com Pepino","5 un",21],["Uramaki Califórnia","5 un",19],["Uramaki Alcapone","5 un",19],["Uramaki Filadélfia Especial","5 un",26],["Uramaki Filadélfia Batidinho","5 un",24],["Uramaki Salmão Grelhado Especial","5 un",24],["Uramaki Croc Especial","5 un",24],["Uramaki Califórnia Especial","5 un",20],["Uramaki Califórnia com Kewpie","5 un",20],["Uramaki Alcapone Especial","5 un",20],["Uramaki Alcapone com Kewpie","5 un",20],["Hossomaki Salmão","5 un",21],["Hossomaki Salmão Filadélfia","5 un",21],["Hossomaki Salmão Grelhado","5 un",19],["Hossomaki Grelhado + Kani","5 un",19],["Hossomaki Kani","5 un",18],["Hossomaki Pepino","5 un",18],["Hot Roll Filadélfia","5 un",21],["Hot Roll Salmão + Kani","5 un",21],["Hot Roll Geleia de Pimenta","5 un",24],["Hot Roll Salmão Batidinho","5 un",24],["Hot Roll Salmão Grelhado","5 un",24],["Hot Roll Couve Crispy","5 un",23],["Joy Salmão","1 un",7],["Joy Salmão Maçaricado + Geleia de Pimenta","1 un",8],["Joy Salmão + Brie","1 un",9],["Joy Salmão + Amêndoa","1 un",7],["Joy Salmão + Couve Crispy","1 un",6],["Joy Salmão Maçaricado + Pimenta Biquinho","1 un",7],["Joy Salmão Maçaricado + Couve Crispy","1 un",7],["Joy Salmão Maçaricado + Amêndoa","1 un",8],["Niguiri Salmão","1 un",7],["Niguiri Salmão Maçaricado Caramelizado + Cream Cheese","1 un",8],["Temaki Salmão Cru","1 un",38],["Temaki Salmão Grelhado","1 un",38],["Temaki Hot Temaki","1 un",45],["Sashimi 5 fatias de salmão","",38],["Sashimi 10 fatias de salmão","",72]];
 /*PRECOS_FIM*/
 function kindsOf(it){
   const n=norm(it.nome), k=[];
@@ -1289,7 +1289,7 @@ function baseOf(it){
   return {base:n,topo:"",esp:false};
 }
 /* o que o sushiman pode adiantar e deixar pronto: simples, sem depender de fritura, grelhado, maçarico ou montagem na hora */
-const canAhead=it=>it.cat==="Joy"||(tierOf(it)===0&&it.cat!=="Sashimi");   // Joy: a base (arroz + salmão + cream cheese) serve para todos os sabores
+const canAhead=it=>it.cat==="Joy"||(tierOf(it)===0&&it.cat!=="Sashimi"&&it.cat!=="Bebidas");   // Joy: a base (arroz + salmão + cream cheese) serve para todos os sabores
 const rolU=p=>{ const r=Math.floor(p/10), x=p%10; if(!r) return x===5?"½ rolinho":x+" peças"; return r+" "+(r===1?"rolinho":"rolinhos")+(x?(x===5?" e meio":" + "+x+" peças"):"") };   // uramaki: 1 rolinho = 10 peças
 function whyNow(it){
   const n=norm(it.nome), ks=kindsOf(it);
@@ -1316,8 +1316,8 @@ function baseView(act){
     g.tier=Math.min(g.tier,v.tier); const p=pcsOf(it); g.pcs+=p; g.q+=it.q; v.pcs+=p; v.q+=it.q;
   };
   const BA={}, BB={};
-  live().filter(o=>o.status!=="pronto"||dayKey(o.dueAt||o.createdAt)===today).forEach(o=>o.items.forEach(it=>{ if(canAhead(it)) grow(BA,o,it) }));
-  act.forEach(o=>o.items.forEach(it=>{ if(!it.done&&!canAhead(it)) grow(BB,o,it) }));
+  live().filter(o=>o.status!=="pronto"||dayKey(o.dueAt||o.createdAt)===today).forEach(o=>o.items.forEach(it=>{ if(it.cat!=="Bebidas"&&canAhead(it)) grow(BA,o,it) }));
+  act.forEach(o=>o.items.forEach(it=>{ if(!it.done&&it.cat!=="Bebidas"&&!canAhead(it)) grow(BB,o,it) }));
   [BA,BB].forEach(B=>Object.values(B).forEach(g=>{ g.vs=Object.values(g.vars).sort((a,b)=>b.q-a.q) }));
   const GA=Object.values(BA).sort((a,b)=>catOrder(a.cat)-catOrder(b.cat)||b.pcs-a.pcs||a.first-b.first);
   const GB=Object.values(BB).sort((a,b)=>a.tier-b.tier||a.first-b.first);
