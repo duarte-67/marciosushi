@@ -35,7 +35,8 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:auto}
-body{font-family:var(--sans);background:var(--grey);color:var(--coal);line-height:1.4;padding-bottom:96px}
+body{font-family:var(--sans);background:var(--grey);color:var(--coal);line-height:1.4;padding-bottom:0}
+body.hascart{padding-bottom:84px}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:0 18px}
 
@@ -105,14 +106,6 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .ag .again-btn{margin-top:12px;width:100%;background:var(--orange);color:#fff;border-radius:14px;padding:13px;font-weight:700;font-size:15px}
 .ag .again-btn:active{background:var(--burnt)}
 .again .more-ag{margin:10px auto 0;display:block;font-size:13.5px}
-.padrao{margin:22px auto 0;max-width:720px;padding:0 18px}
-.padrao .box{background:var(--coal);color:var(--pearl);border-radius:22px;padding:22px 20px;box-shadow:0 14px 34px -18px rgba(28,27,26,.6)}
-.padrao small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--orange)}
-.padrao h2{font-family:var(--serif);font-weight:600;font-size:26px;line-height:1.15;margin:8px 0 10px}
-.padrao p{font-size:14.5px;line-height:1.55;color:#d9d7d4;margin:0}
-.padrao ul{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.padrao li{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 10px;text-align:center;font-size:13px;font-weight:700;line-height:1.25}
-.padrao li span{display:block;font-size:20px;margin-bottom:4px}
 .card{background:var(--pearl);border-radius:20px;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px -18px rgba(28,27,26,.35);overflow:hidden}
 .row{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:16px 18px;align-items:center}
 .row+.row{border-top:1px solid var(--line)}
@@ -139,7 +132,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .sos a{color:var(--burnt);font-weight:700;font-size:16px;text-decoration:none}
 footer,footer.wrap{padding:44px 18px 20px;text-align:center;color:var(--muted);font-size:13px}
 footer strong{color:var(--coal)}
-.credit{margin:34px auto 84px;max-width:320px;text-align:center}
+.credit{margin:34px auto 0;max-width:320px;text-align:center}
 .credit .orn{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .credit .orn::before,.credit .orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(28,27,26,.28))}
 .credit .orn::after{background:linear-gradient(270deg,transparent,rgba(28,27,26,.28))}
@@ -322,8 +315,6 @@ textarea{resize:none;min-height:68px}
 .grp .cuprow button{min-height:48px}
 .li .step{transform:none}
 .sh-foot .send{min-height:56px;font-size:17px}
-.padrao{margin-top:34px}
-.padrao h2{font-size:23px}
 
 /* ===== TESTE · cardápio em lista, estilo iFood: foto pequena ao lado, nome e preço, visual limpo ===== */
 .testbar{background:#1C1B1A;color:#F4F4F4;font-size:12.5px;text-align:center;padding:8px 12px}
@@ -388,13 +379,6 @@ textarea{resize:none;min-height:68px}
 
 
 <main class="wrap" id="menu"></main>
-
-<section class="padrao" aria-label="Nosso padrão"><div class="box">
-  <small>O padrão Márcio Sushi</small>
-  <h2>Só trabalhamos com produto de primeira.</h2>
-  <p>Cada peça é pensada para ser uma experiência, e não apenas uma refeição. Do salmão à alga, tudo é selecionado, porque a diferença de um sushi bem feito está nos detalhes que você sente na primeira mordida. Nosso salmão é o Salmão Atlântico chileno, de primeira: sabor delicado e aquela textura amanteigada que só um peixe de origem escolhida entrega.</p>
-  <ul><li><span>🌿</span>Alga<br>selecionada</li><li><span>🐟</span>Salmão Atlântico<br>chileno</li><li><span>🍣</span>Ingredientes<br>de primeira</li></ul>
-</div></section>
 
 <div class="lh" id="lh" role="dialog" aria-modal="true" aria-labelledby="lhT"><div class="box"><h3 id="lhT"></h3><p id="lhP"></p><div id="lhIn"></div><ol id="lhS"></ol><div class="tip" id="lhTip" style="display:none"></div><div class="lhb"><button type="button" class="lhpri" id="lhRetry">Tentar de novo</button><button type="button" class="lhsec" id="lhType">Prefiro digitar o endereço</button></div></div></div>
 
@@ -518,13 +502,13 @@ const MENU = [
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
   note:"📷 As fotos são reais: é assim que os combos saem da nossa cozinha.",
   itens:[
-  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=3",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
-  ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg?v=2",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
-  ["Combo 3",222,0,"6 sabores · 31 peças","img/combo-3.jpg?v=2",["5 un Hossomaki Salmão","5 fatias Sashimi","5 un Joy Salmão + Brie","5 un Joy Salmão Tradicional","5 un Joy Salmão + Amêndoa","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
-  ["Combo 4",230,0,"6 sabores · 46 peças","img/combo-4.jpg?v=2",["10 un Uramaki Salmão Grelhado Especial","10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","5 un Hot Roll Salmão Grelhado","5 un Hot Roll Salmão Batidinho","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
-  ["Combo 5",296,0,"4 sabores · 44 peças","img/combo-5.jpg?v=2",["12 un Joy Salmão Tradicional","12 un Joy Salmão Maçaricado + Geleia de Pimenta","10 un Uramaki Filadélfia","10 fatias Sashimi"]],
-  ["Combo 6",190,0,"4 sabores · 26 peças","img/combo-6.jpg?v=2",["10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","4 un Joy Salmão","2 un Temaki Salmão Cru"]],
-  ["Combo 7",286,0,"4 sabores · 52 peças","img/combo-7.jpg?v=1",["12 un Joy Salmão","20 un Uramaki Salmão com Pepino","10 un Uramaki Filadélfia","10 fatias Sashimi"]]]},
+  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=4",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
+  ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg?v=4",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
+  ["Combo 3",222,0,"6 sabores · 31 peças","img/combo-3.jpg?v=4",["5 un Hossomaki Salmão","5 fatias Sashimi","5 un Joy Salmão + Brie","5 un Joy Salmão Tradicional","5 un Joy Salmão + Amêndoa","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
+  ["Combo 4",230,0,"6 sabores · 46 peças","img/combo-4.jpg?v=4",["10 un Uramaki Salmão Grelhado Especial","10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","5 un Hot Roll Salmão Grelhado","5 un Hot Roll Salmão Batidinho","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
+  ["Combo 5",296,0,"4 sabores · 44 peças","img/combo-5.jpg?v=4",["12 un Joy Salmão Tradicional","12 un Joy Salmão Maçaricado + Geleia de Pimenta","10 un Uramaki Filadélfia","10 fatias Sashimi"]],
+  ["Combo 6",190,0,"4 sabores · 26 peças","img/combo-6.jpg?v=4",["10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","4 un Joy Salmão","2 un Temaki Salmão Cru"]],
+  ["Combo 7",286,0,"4 sabores · 52 peças","img/combo-7.jpg?v=4",["12 un Joy Salmão","20 un Uramaki Salmão com Pepino","10 un Uramaki Filadélfia","10 fatias Sashimi"]]]},
  {id:"urat", nome:"Uramakis", sub:"Tradicionais", un:"5 un",
   intro:"Arroz por fora, alga por dentro. O uramaki é o sushi “ao contrário”: o arroz abraça a alga selecionada e o recheio, e cada peça é finalizada com gergelim selecionado. Textura macia, recheio cremoso e uma mordida que mostra a diferença de trabalhar só com produto de primeira.",
   itens:[
@@ -795,6 +779,7 @@ function refresh(){
   $("#bCount").textContent = n;
   { const cb=cupCalc(ids); $("#bTotal").textContent = brl(sub-(cb.frete?0:cb.D)); }
   $("#bar").classList.toggle("show", n>0);
+  document.body.classList.toggle("hascart", n>0);
   renderSheet(ids, sub);
 }
 
