@@ -130,6 +130,11 @@ body.ks .mini .btn{font-size:17px;padding:12px 16px}
 .cmb .cl{display:flex;align-items:center;gap:10px;min-width:0}
 .cthumb{all:unset;box-sizing:border-box;flex:none;width:56px;height:42px;border-radius:9px;overflow:hidden;cursor:zoom-in;box-shadow:0 0 0 2px rgba(255,255,255,.3);-webkit-tap-highlight-color:transparent}
 .cthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.it.hasth{grid-template-columns:34px 1fr auto}
+.ithumb{display:block;width:68px;height:51px;border-radius:9px;overflow:hidden;cursor:zoom-in;box-shadow:0 0 0 2px rgba(28,27,26,.18);-webkit-tap-highlight-color:transparent;background:#e9e7e4}
+.ithumb img{width:100%;height:100%;object-fit:cover;display:block}
+.it.on .ithumb{opacity:.55}
+body.ks .ithumb{width:104px;height:78px}
 body.ks .cthumb{width:88px;height:62px}
 .lbz{position:fixed;inset:0;z-index:9999;background:rgba(10,10,10,.92);display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
 .lbz.on{display:flex}
@@ -1229,6 +1234,7 @@ function patch(id,fn){
   const p=fn(o); orders=orders.map(x=>x.id===id?{...x,...p}:x); persistUpdate(id,p); archive(orders.find(x=>x.id===id)); render();
 }
 document.addEventListener("click",e=>{
+  if(e.target.closest&&e.target.closest("[data-zoom]")) return;   // tocar na foto só amplia, não marca o item
   const b=e.target.closest("[data-act]"); if(!b) return;
   const a=b.dataset.act, id=b.dataset.o;
   if(a==="chk"){ const i=+b.dataset.i; patch(id,o=>({items:o.items.map((it,k)=>k===i?{...it,done:!it.done}:it)})); }
@@ -1366,6 +1372,19 @@ function tierOf(it){
   if(c==="Joy"&&/^(salmao( tradicional)?|tradicional)$/.test(n)) return 0;
   return 1;
 }
+// ---- fotos das peças ----
+const FOTOS_ITEM={"uramaki filadelfia":"img/ura-filadelfia.jpg?v=4","uramaki salmao grelhado com kani":"img/ura-grelhado-kani.jpg?v=4","uramaki salmao grelhado":"img/ura-grelhado.jpg?v=4","uramaki croc":"img/ura-croc.jpg?v=4","uramaki salmao com pepino":"img/ura-pepino.jpg?v=4","uramaki california":"img/ura-california.jpg?v=4","uramaki alcapone":"img/ura-alcapone.jpg?v=4","uramaki filadelfia especial":"img/ura-filadelfia-especial.jpg?v=4","uramaki filadelfia batidinho":"img/ura-filadelfia-batidinho.jpg?v=4","uramaki salmao grelhado especial":"img/ura-grelhado-especial.jpg?v=4","uramaki croc especial":"img/ura-croc-especial.jpg?v=4","uramaki california com kewpie":"img/ura-california-kewpie.jpg?v=4","uramaki alcapone com kewpie":"img/ura-alcapone-kewpie.jpg?v=4","hossomaki salmao":"img/hoss-salmao.jpg?v=4","hossomaki salmao filadelfia":"img/hoss-filadelfia.jpg?v=4","hossomaki salmao grelhado":"img/hoss-grelhado.jpg?v=4","hossomaki grelhado + kani":"img/hoss-grelhado-kani.jpg?v=4","hossomaki pepino":"img/hoss-pepino.jpg?v=4","hot roll filadelfia":"img/hot-filadelfia.jpg?v=4","hot roll salmao + kani":"img/hot-salmao-kani.jpg?v=4","hot roll geleia de pimenta":"img/hote-geleia.jpg?v=4","hot roll salmao batidinho":"img/hote-batidinho.jpg?v=4","hot roll salmao grelhado":"img/hote-grelhado.jpg?v=4","hot roll couve crispy":"img/hote-couve.jpg?v=4","joy salmao":"img/joy-salmao.jpg?v=4","joy salmao macaricado + geleia de pimenta":"img/joy-geleia.jpg?v=4","joy salmao + brie":"img/joy-brie.jpg?v=4","joy salmao + amendoa":"img/joy-amendoa.jpg?v=4","joy salmao + couve crispy":"img/joy-couve.jpg?v=4","joy salmao macaricado + pimenta biquinho":"img/joy-biquinho.jpg?v=4","joy salmao macaricado + couve crispy":"img/joy-maccouve.jpg?v=4","joy salmao macaricado + amendoa":"img/joy-macamendoa.jpg?v=4","niguiri salmao":"img/nig-salmao.jpg?v=4","niguiri salmao macaricado caramelizado + cream cheese":"img/nig-macaricado.jpg?v=4","temaki salmao cru":"img/tem-cru.jpg?v=2","sashimi 5 fatias de salmao":"img/sas-5.jpg?v=1","sashimi 10 fatias de salmao":"img/sas-10.jpg?v=1","joy salmao tradicional":"img/joy-salmao.jpg?v=4","hot temaki":"img/tem-hot.jpg?v=2","uramaki california especial":"img/ura-california-kewpie.jpg?v=4","uramaki alcapone especial":"img/ura-alcapone-kewpie.jpg?v=4"};   // fotos das peças (as mesmas do cardápio): chave = nome completo sem acento, minúsculo
+const _nk=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function itemFoto(it){
+  if(!it||it.cat==="Bebidas") return "";
+  const nm=/^hot temaki$/i.test(it.nome)?"hot temaki":_nk(fullName(it));
+  return FOTOS_ITEM[nm]||"";
+}
+function itemThumb(it){
+  const src=itemFoto(it); if(!src) return "";
+  const lb=(it.from?fullName(it):it.nome)||"peça";
+  return `<span class="ithumb" data-zoom="${src}" aria-label="Ampliar a foto: ${esc(lb)}" title="Ampliar a foto"><img src="${src}" alt="${esc(lb)}" loading="lazy" onerror="this.parentNode.remove()"></span>`;
+}
 /* foto do combo: o sushiman toca para ampliar e ver como monta (as fotos são as mesmas do cardápio) */
 function comboThumb(label){
   const m=/^Combo (\d+)$/.exec(label||""); if(!m) return "";
@@ -1450,7 +1469,7 @@ function ticket(o,rec){
   const t=timing(o), isNew=Date.now()-o.createdAt<120000&&o.status==="novo";
   const NM=needMap(o,false).m;
   const totPcs=o.items.reduce((a,i)=>a+pcsOf(i),0), isCur=mode==="sushiman"&&o.id===curId, idxs=ordIdx(o), nxt=idxs.find(i=>!o.items[i].done);
-  const btn=([it,i],sub)=>`<button class="it${sub?" sub":""}${it.done?" on":""}${isCur&&i===nxt?" cur":""}" data-act="chk" data-o="${o.id}" data-i="${i}"><span class="box">✓</span><span class="tx"><b>${it.q}×</b>${esc(sub?fullName(it):it.nome)}${pcsOf(it)?`<span class="pcs"><i>${pcsOf(it)}</i> ${pcsOf(it)===1?"peça":"peças"}</span>`:""}${perOf(it)>1&&it.q>1?`<small>${it.q} × ${perOf(it)} un</small>`:""}${ppChips(o,it,NM)}</span></button>`;
+  const btn=([it,i],sub)=>`<button class="it${sub?" sub":""}${itemFoto(it)?" hasth":""}${it.done?" on":""}${isCur&&i===nxt?" cur":""}" data-act="chk" data-o="${o.id}" data-i="${i}"><span class="box">✓</span><span class="tx"><b>${it.q}×</b>${esc(sub?fullName(it):it.nome)}${pcsOf(it)?`<span class="pcs"><i>${pcsOf(it)}</i> ${pcsOf(it)===1?"peça":"peças"}</span>`:""}${perOf(it)>1&&it.q>1?`<small>${it.q} × ${perOf(it)} un</small>`:""}${ppChips(o,it,NM)}</span>${itemThumb(it)}</button>`;
   const items=displayGroups(o).map(g=>g.combo
     ?`<div class="cmb"><div class="cl">${comboThumb(g.label)}<b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b></div><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
     :`<div class="cat">${esc(g.label)}</div>`+g.list.map(x=>btn(x,false)).join("")).join("");
@@ -2703,7 +2722,7 @@ syncReady();
 render();
 if(!(window.claude&&claude.use)){ fbInit().then(ok=>{ if(!ok) srvInit() }) }
 </script>
-<div class="lbz" id="lbz" role="dialog" aria-label="Foto do combo"><button type="button" class="lbx" aria-label="Fechar">✕</button><img alt=""></div>
+<div class="lbz" id="lbz" role="dialog" aria-label="Foto ampliada"><button type="button" class="lbx" aria-label="Fechar">✕</button><img alt=""></div>
 <script>
 /* foto do combo ampliada: toque na miniatura para abrir; toque em qualquer lugar (ou Esc) para voltar */
 (function(){
