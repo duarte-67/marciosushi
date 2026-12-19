@@ -369,7 +369,7 @@ textarea{resize:none;min-height:68px}
 .row.nophoto .th .ctl{position:static;margin-right:-6px}
 .row.combo .th{padding-bottom:22px}
 .row.combo .th .ctl{right:-6px;bottom:-4px}
-.row.combo .th .cimg[src*="tem-hot.jpg"],.row.combo .th .cimg[src*="tem-cru.jpg"],.row.combo .th .cimg[src*="combo-1.jpg"],.row.combo .th .cimg[src*="combo-3.jpg"]{height:78px;aspect-ratio:4/3}
+.row.combo .th .cimg[src*="tem-hot.jpg"],.row.combo .th .cimg[src*="tem-cru.jpg"],.row.combo .th .cimg[src*="combo-1.jpg"],.row.combo .th .cimg[src*="combo-6.jpg"]{height:78px;aspect-ratio:4/3}
 .row .th .add,.row.combo .th .add{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%;background:#fff;color:var(--orange);font-size:0;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .row.nophoto .th .add{box-shadow:none;border:1.5px solid var(--orange)}
 .row .th .add{position:relative}
@@ -576,18 +576,20 @@ const FEE_CITY = "Fátima do Sul";   // cidade com entrega própria
 const OUTRA_CID = "Vicentina";      // outra cidade: entrega pelo Mais Delivery, com frete fixo
 const DELIVERY_FEE_OUTRA = 20;      // frete fixo em Vicentina (R$) — ajuste aqui
 
-const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,800],"img/combo-3.jpg":[800,600],"img/combo-4.jpg":[800,800],"img/combo-5.jpg":[800,800],"img/combo-6.jpg":[800,800],"img/combo-7.jpg":[800,800],"img/bebida-coca.jpg":[500,500],"img/tem-hot.jpg":[800,599],"img/tem-cru.jpg":[800,600]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
+const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,800],"img/combo-3.jpg":[800,800],"img/combo-4.jpg":[800,800],"img/combo-5.jpg":[800,800],"img/combo-6.jpg":[800,600],"img/combo-7.jpg":[800,800],"img/combo-8.jpg":[800,800],"img/combo-9.jpg":[800,800],"img/bebida-coca.jpg":[500,500],"img/tem-hot.jpg":[800,599],"img/tem-cru.jpg":[800,600]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
 const MENU = [
  {id:"combo", nome:"Combos", sub:"", un:"",
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
   itens:[
-  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=4",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
-  ["Combo 2",183,1,"6 sabores · 40 peças","img/combo-2.jpg?v=4",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
-  ["Combo 3",222,0,"6 sabores · 31 peças","img/combo-3.jpg?v=4",["5 un Hossomaki Salmão","5 fatias Sashimi","5 un Joy Salmão + Brie","5 un Joy Salmão Tradicional","5 un Joy Salmão + Amêndoa","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
-  ["Combo 4",230,0,"6 sabores · 46 peças","img/combo-4.jpg?v=4",["10 un Uramaki Salmão Grelhado Especial","10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","5 un Hot Roll Salmão Grelhado","5 un Hot Roll Salmão Batidinho","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
-  ["Combo 5",296,0,"4 sabores · 44 peças","img/combo-5.jpg?v=4",["12 un Joy Salmão Tradicional","12 un Joy Salmão Maçaricado + Geleia de Pimenta","10 un Uramaki Filadélfia","10 fatias Sashimi"]],
-  ["Combo 6",190,0,"4 sabores · 26 peças","img/combo-6.jpg?v=4",["10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","4 un Joy Salmão","2 un Temaki Salmão Cru"]],
-  ["Combo 7",286,0,"4 sabores · 52 peças","img/combo-7.jpg?v=4",["12 un Joy Salmão","20 un Uramaki Salmão com Pepino","10 un Uramaki Filadélfia","10 fatias Sashimi"]]]},
+  ["Combo 1",142,0,"5 sabores · 30 peças","img/combo-1.jpg?v=5",["5 un Uramaki Filadélfia","5 un Uramaki Filadélfia Batidinho","10 un Hot Roll Geleia de Pimenta","5 un Uramaki Salmão Grelhado","5 un Uramaki Croc Especial"]],
+  ["Combo 2",146,0,"7 sabores · 29 peças","img/combo-2.jpg?v=5",["5 un Hot Roll Geleia de Pimenta","5 un Hot Roll Salmão Grelhado","5 un Uramaki Croc","5 un Uramaki Salmão Grelhado Especial","5 un Hossomaki Grelhado + Kani","2 un Joy Salmão + Brie","2 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
+  ["Combo 3",183,1,"6 sabores · 40 peças","img/combo-3.jpg?v=5",["5 un Uramaki Salmão Grelhado","5 un Uramaki Grelhado + Pimenta Biquinho","10 un Uramaki Filadélfia Batidinho","5 un Hot Roll Filadélfia","5 un Hot Roll Geleia de Pimenta","10 un Uramaki Filadélfia"]],
+  ["Combo 4",190,0,"4 sabores · 26 peças","img/combo-4.jpg?v=5",["10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","4 un Joy Salmão","2 un Temaki Salmão Cru"]],
+  ["Combo 5",197,0,"7 sabores · 41 peças","img/combo-5.jpg?v=5",["5 un Uramaki Salmão Grelhado","5 un Uramaki Croc","5 un Uramaki Salmão com Pepino","5 un Uramaki Califórnia","5 un Uramaki Filadélfia Batidinho","10 un Hossomaki Salmão","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
+  ["Combo 6",222,0,"6 sabores · 31 peças","img/combo-6.jpg?v=5",["5 un Hossomaki Salmão","5 fatias Sashimi","5 un Joy Salmão + Brie","5 un Joy Salmão Tradicional","5 un Joy Salmão + Amêndoa","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
+  ["Combo 7",230,0,"6 sabores · 46 peças","img/combo-7.jpg?v=5",["10 un Uramaki Salmão Grelhado Especial","10 un Uramaki Filadélfia","10 un Hot Roll Filadélfia","5 un Hot Roll Salmão Grelhado","5 un Hot Roll Salmão Batidinho","6 un Joy Salmão Maçaricado + Geleia de Pimenta"]],
+  ["Combo 8",286,0,"4 sabores · 52 peças","img/combo-8.jpg?v=5",["12 un Joy Salmão","20 un Uramaki Salmão com Pepino","10 un Uramaki Filadélfia","10 fatias Sashimi"]],
+  ["Combo 9",296,0,"4 sabores · 44 peças","img/combo-9.jpg?v=5",["12 un Joy Salmão Tradicional","12 un Joy Salmão Maçaricado + Geleia de Pimenta","10 un Uramaki Filadélfia","10 fatias Sashimi"]]]},
  {id:"urat", nome:"Uramakis", sub:"", un:"5 un",
   intro:"Arroz por fora, alga por dentro. O uramaki é o sushi “ao contrário”: o arroz abraça a alga selecionada e o recheio, e cada peça é finalizada com gergelim selecionado. Textura macia, recheio cremoso e uma mordida que mostra a diferença de trabalhar só com produto de primeira.",
   itens:[
@@ -692,9 +694,15 @@ function memSave(k,obj,days){ const s=JSON.stringify(obj); cookieSet(k,s,days); 
 function memLoad(k){ let s=cookieGet(k); if(!s){ try{ s=localStorage.getItem(k) }catch(e){} } try{ return s?JSON.parse(s):null }catch(e){ return null } }
 const DRAFT_DAYS = 7;          // o pedido começado fica guardado por 7 dias
 let memReady = false;          // só grava depois de restaurar, para não apagar o que já estava salvo
+const COMBO_VELHO = {"Combo 2":"Combo 3","Combo 3":"Combo 6","Combo 4":"Combo 7","Combo 5":"Combo 9","Combo 6":"Combo 4","Combo 7":"Combo 8"};   // numeração de antes de 18/12/2026 → atual (2 combos novos, tudo em ordem de preço)
+const COMBO_NOVO = Object.fromEntries(Object.entries(COMBO_VELHO).map(([a,b])=>[b,a]));
 const draft0 = memLoad("ms-rascunho");
 const draftOk = !!(draft0 && !draft0.sent && draft0.t && Date.now()-draft0.t < DRAFT_DAYS*864e5);
 let cart = draftOk && draft0.cart && typeof draft0.cart==="object" && !Array.isArray(draft0.cart) ? draft0.cart : {};
+if(draftOk && draft0.rv!==2){   // rascunho salvo com a numeração antiga dos combos: troca para a nova
+  const nc={}; Object.keys(cart).forEach(k=>{ const m=/^combo-(\d+)$/.exec(k); if(m){ const on="Combo "+(+m[1]+1), nn=+m[1]<7?(COMBO_VELHO[on]||on):null, ni=nn?MENU[0].itens.findIndex(x=>x[0]===nn):-1; if(ni>=0) nc["combo-"+ni]=cart[k]; } else nc[k]=cart[k]; });
+  cart=nc;
+}
 Object.keys(cart).forEach(k=>{ const q=Math.floor(+cart[k]); if(!ITEMS[k]||!(q>0)) delete cart[k]; else cart[k]=Math.min(q,99); });
 
 /* rolagem própria (não depende do "smooth" nativo, que falha em cliques seguidos) */
@@ -1066,7 +1074,7 @@ function update(ids, sub, del){
 }));
 $("#send").addEventListener("click",e=>{
   const m = missing();
-  if(!m){ memSave("ms-rascunho",{cart,obs:$("#obs").value.slice(0,300),t:Date.now(),sent:true},DRAFT_DAYS); histAdd(); }   // pedido enviado: na próxima visita começa um novo
+  if(!m){ memSave("ms-rascunho",{cart,obs:$("#obs").value.slice(0,300),t:Date.now(),sent:true,rv:2},DRAFT_DAYS); histAdd(); }   // pedido enviado: na próxima visita começa um novo
   if(m){ e.preventDefault(); $("#hint").textContent=m; (!$("#nome").value.trim()?$("#nome"):(modo()==="Entrega"&&!$("#end").value.trim())?$("#end"):$("#hh")).focus(); }
 });
 $("#copy").addEventListener("click",async()=>{
@@ -1121,7 +1129,7 @@ refresh();
 function saveMem(){
   if(!memReady) return;
   memSave("ms-perfil",{nome:$("#nome").value.trim().slice(0,80),end:$("#end").value.trim().slice(0,300),modo:modo(),pag:pag(),cid:cidade()},365);
-  memSave("ms-rascunho",{cart,obs:$("#obs").value.slice(0,300),t:Date.now()},DRAFT_DAYS);
+  memSave("ms-rascunho",{cart,obs:$("#obs").value.slice(0,300),t:Date.now(),rv:2},DRAFT_DAYS);
 }
 (function restoreMem(){
   const pr=memLoad("ms-perfil")||{};
@@ -1151,7 +1159,7 @@ function histAdd(){
   let h = histLoad();
   const sig = r => JSON.stringify(r.slice().sort());
   h = h.filter(o=>sig(o.i)!==sig(rows));              // o mesmo pedido repetido não duplica: sobe para o topo
-  h.unshift({t:Date.now(), i:rows});
+  h.unshift({t:Date.now(), i:rows, rv:2});
   h = h.slice(0,HIST_MAX);
   while(h.length>1 && encodeURIComponent(JSON.stringify(h)).length>3200) h.pop();   // cookie tem limite de ~4 KB
   histSave(h);
@@ -1162,6 +1170,7 @@ function histResolve(o){
   const ok=[], gone=[];
   (o.i||[]).forEach(([sid,nome,q])=>{
     nome = NOMES_ANTIGOS[nome] || nome;
+    if(sid==="combo" && o.rv!==2) nome = COMBO_VELHO[nome] || nome;
     const k = Object.keys(ITEMS).find(id=>id.split("-")[0]===sid && ITEMS[id].nome===nome);
     if(k) ok.push({k,q:Math.min(+q||1,30)}); else gone.push(nome);
   });
@@ -1330,10 +1339,12 @@ storeStatus(); setInterval(storeStatus, 30000);
     const r=await fetch("https://firestore.googleapis.com/v1/projects/marciosushi/databases/(default)/documents/catalogo/combos?key=AIzaSyB0sir3zcUGjnuVbs-3zHmYHP3KVgRo4k0",{cache:"no-store"});
     if(!r.ok) return;
     const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields; if(!m) return;
+    const ren2=!!(j.fields.ren&&+(j.fields.ren.integerValue||0)===2);   // documento salvo pela cozinha já na numeração nova; sem a marca, as chaves são as antigas
     const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:NaN):NaN;
     let any=false;
     MENU[0].itens.forEach((it,i)=>{
-      const c=m[it[0]]&&m[it[0]].mapValue&&m[it[0]].mapValue.fields; if(!c) return;
+      const ch=ren2?it[0]:(COMBO_NOVO[it[0]]||(it[0]==="Combo 1"?"Combo 1":null)); if(!ch) return;
+      const c=m[ch]&&m[ch].mapValue&&m[ch].mapValue.fields; if(!c) return;
       const base=num(c.preco), pct=num(c.pct)||0;
       if(!(base>0)||pct<0||pct>90) return;
       const fin=Math.round(base*(1-pct/100)*100)/100, id="combo-"+i, row=document.getElementById("r-"+id); if(!row||!ITEMS[id]) return;

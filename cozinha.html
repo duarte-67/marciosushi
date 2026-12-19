@@ -861,7 +861,7 @@ const PREP={
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 /*PRECOS_INI*/
 const TAXA_ENTREGA=10, CIDADE_TAXA="Fátima do Sul", TAXA_OUTRA=20, CIDADE_OUTRA="Vicentina";   // frete fixo: Fátima R$ 10 · Vicentina (Mais Delivery) R$ 20
-const PRECOS_RAW=[["Combo 1","",142],["Combo 2","",183],["Combo 3","",222],["Combo 4","",230],["Combo 5","",296],["Combo 6","",190],["Combo 7","",286],["Bebida Coca-Cola","",7],["Uramaki Filadélfia","5 un",22],["Uramaki Salmão Grelhado com Kani","5 un",21],["Uramaki Salmão Grelhado","5 un",22],["Uramaki Croc","5 un",21],["Uramaki Salmão com Pepino","5 un",21],["Uramaki Califórnia","5 un",19],["Uramaki Alcapone","5 un",19],["Uramaki Filadélfia Especial","5 un",26],["Uramaki Filadélfia Batidinho","5 un",24],["Uramaki Salmão Grelhado Especial","5 un",24],["Uramaki Croc Especial","5 un",24],["Uramaki Califórnia Especial","5 un",20],["Uramaki Califórnia com Kewpie","5 un",20],["Uramaki Alcapone Especial","5 un",20],["Uramaki Alcapone com Kewpie","5 un",20],["Hossomaki Salmão","5 un",21],["Hossomaki Salmão Filadélfia","5 un",21],["Hossomaki Salmão Grelhado","5 un",19],["Hossomaki Grelhado + Kani","5 un",19],["Hossomaki Kani","5 un",18],["Hossomaki Pepino","5 un",18],["Hot Roll Filadélfia","5 un",21],["Hot Roll Salmão + Kani","5 un",21],["Hot Roll Geleia de Pimenta","5 un",24],["Hot Roll Salmão Batidinho","5 un",24],["Hot Roll Salmão Grelhado","5 un",24],["Hot Roll Couve Crispy","5 un",23],["Joy Salmão","1 un",7],["Joy Salmão Maçaricado + Geleia de Pimenta","1 un",8],["Joy Salmão + Brie","1 un",9],["Joy Salmão + Amêndoa","1 un",7],["Joy Salmão + Couve Crispy","1 un",6],["Joy Salmão Maçaricado + Pimenta Biquinho","1 un",7],["Joy Salmão Maçaricado + Couve Crispy","1 un",7],["Joy Salmão Maçaricado + Amêndoa","1 un",8],["Niguiri Salmão","1 un",7],["Niguiri Salmão Maçaricado Caramelizado + Cream Cheese","1 un",8],["Temaki Salmão Cru","1 un",38],["Temaki Salmão Grelhado","1 un",38],["Temaki Hot Temaki","1 un",45],["Sashimi 5 fatias de salmão","",38],["Sashimi 10 fatias de salmão","",72]];
+const PRECOS_RAW=[["Combo 1","",142],["Combo 2","",146],["Combo 3","",183],["Combo 4","",190],["Combo 5","",197],["Combo 6","",222],["Combo 7","",230],["Combo 8","",286],["Combo 9","",296],["Bebida Coca-Cola","",7],["Uramaki Filadélfia","5 un",22],["Uramaki Salmão Grelhado com Kani","5 un",21],["Uramaki Salmão Grelhado","5 un",22],["Uramaki Croc","5 un",21],["Uramaki Salmão com Pepino","5 un",21],["Uramaki Califórnia","5 un",19],["Uramaki Alcapone","5 un",19],["Uramaki Filadélfia Especial","5 un",26],["Uramaki Filadélfia Batidinho","5 un",24],["Uramaki Salmão Grelhado Especial","5 un",24],["Uramaki Croc Especial","5 un",24],["Uramaki Califórnia Especial","5 un",20],["Uramaki Califórnia com Kewpie","5 un",20],["Uramaki Alcapone Especial","5 un",20],["Uramaki Alcapone com Kewpie","5 un",20],["Hossomaki Salmão","5 un",21],["Hossomaki Salmão Filadélfia","5 un",21],["Hossomaki Salmão Grelhado","5 un",19],["Hossomaki Grelhado + Kani","5 un",19],["Hossomaki Kani","5 un",18],["Hossomaki Pepino","5 un",18],["Hot Roll Filadélfia","5 un",21],["Hot Roll Salmão + Kani","5 un",21],["Hot Roll Geleia de Pimenta","5 un",24],["Hot Roll Salmão Batidinho","5 un",24],["Hot Roll Salmão Grelhado","5 un",24],["Hot Roll Couve Crispy","5 un",23],["Joy Salmão","1 un",7],["Joy Salmão Maçaricado + Geleia de Pimenta","1 un",8],["Joy Salmão + Brie","1 un",9],["Joy Salmão + Amêndoa","1 un",7],["Joy Salmão + Couve Crispy","1 un",6],["Joy Salmão Maçaricado + Pimenta Biquinho","1 un",7],["Joy Salmão Maçaricado + Couve Crispy","1 un",7],["Joy Salmão Maçaricado + Amêndoa","1 un",8],["Niguiri Salmão","1 un",7],["Niguiri Salmão Maçaricado Caramelizado + Cream Cheese","1 un",8],["Temaki Salmão Cru","1 un",38],["Temaki Salmão Grelhado","1 un",38],["Temaki Hot Temaki","1 un",45],["Sashimi 5 fatias de salmão","",38],["Sashimi 10 fatias de salmão","",72]];
 /*PRECOS_FIM*/
 function kindsOf(it){
   const n=norm(it.nome), k=[];
@@ -1070,12 +1070,14 @@ async function srvInit(){
 /* ---------- leitura da mensagem do WhatsApp ---------- */
 const COMBOS={
  "Combo 1":[[1,"Uramaki Filadélfia","5 un"],[1,"Uramaki Filadélfia Batidinho","5 un"],[2,"Hot Roll Geleia de Pimenta","5 un"],[1,"Uramaki Salmão Grelhado","5 un"],[1,"Uramaki Croc Especial","5 un"]],
- "Combo 2":[[1,"Uramaki Salmão Grelhado","5 un"],[1,"Uramaki Grelhado + Pimenta Biquinho","5 un"],[2,"Uramaki Filadélfia Batidinho","5 un"],[1,"Hot Roll Filadélfia","5 un"],[1,"Hot Roll Geleia de Pimenta","5 un"],[2,"Uramaki Filadélfia","5 un"]],
- "Combo 3":[[1,"Hossomaki Salmão","5 un"],[1,"Sashimi 5 fatias de salmão",""],[5,"Joy Salmão + Brie","1 un"],[5,"Joy Salmão Tradicional","1 un"],[5,"Joy Salmão + Amêndoa","1 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
- "Combo 4":[[2,"Uramaki Salmão Grelhado Especial","5 un"],[2,"Uramaki Filadélfia","5 un"],[2,"Hot Roll Filadélfia","5 un"],[1,"Hot Roll Salmão Grelhado","5 un"],[1,"Hot Roll Salmão Batidinho","5 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
- "Combo 5":[[12,"Joy Salmão Tradicional","1 un"],[12,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"],[2,"Uramaki Filadélfia","5 un"],[1,"Sashimi 10 fatias de salmão",""]],
- "Combo 6":[[2,"Uramaki Filadélfia","5 un"],[2,"Hot Roll Filadélfia","5 un"],[4,"Joy Salmão","1 un"],[2,"Temaki Salmão Cru","1 un"]],
- "Combo 7":[[12,"Joy Salmão","1 un"],[4,"Uramaki Salmão com Pepino","5 un"],[2,"Uramaki Filadélfia","5 un"],[1,"Sashimi 10 fatias de salmão",""]]
+ "Combo 2":[[1,"Hot Roll Geleia de Pimenta","5 un"],[1,"Hot Roll Salmão Grelhado","5 un"],[1,"Uramaki Croc","5 un"],[1,"Uramaki Salmão Grelhado Especial","5 un"],[1,"Hossomaki Grelhado + Kani","5 un"],[2,"Joy Salmão + Brie","1 un"],[2,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
+ "Combo 3":[[1,"Uramaki Salmão Grelhado","5 un"],[1,"Uramaki Grelhado + Pimenta Biquinho","5 un"],[2,"Uramaki Filadélfia Batidinho","5 un"],[1,"Hot Roll Filadélfia","5 un"],[1,"Hot Roll Geleia de Pimenta","5 un"],[2,"Uramaki Filadélfia","5 un"]],
+ "Combo 4":[[2,"Uramaki Filadélfia","5 un"],[2,"Hot Roll Filadélfia","5 un"],[4,"Joy Salmão","1 un"],[2,"Temaki Salmão Cru","1 un"]],
+ "Combo 5":[[1,"Uramaki Salmão Grelhado","5 un"],[1,"Uramaki Croc","5 un"],[1,"Uramaki Salmão com Pepino","5 un"],[1,"Uramaki Califórnia","5 un"],[1,"Uramaki Filadélfia Batidinho","5 un"],[2,"Hossomaki Salmão","5 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
+ "Combo 6":[[1,"Hossomaki Salmão","5 un"],[1,"Sashimi 5 fatias de salmão",""],[5,"Joy Salmão + Brie","1 un"],[5,"Joy Salmão Tradicional","1 un"],[5,"Joy Salmão + Amêndoa","1 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
+ "Combo 7":[[2,"Uramaki Salmão Grelhado Especial","5 un"],[2,"Uramaki Filadélfia","5 un"],[2,"Hot Roll Filadélfia","5 un"],[1,"Hot Roll Salmão Grelhado","5 un"],[1,"Hot Roll Salmão Batidinho","5 un"],[6,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"]],
+ "Combo 8":[[12,"Joy Salmão","1 un"],[4,"Uramaki Salmão com Pepino","5 un"],[2,"Uramaki Filadélfia","5 un"],[1,"Sashimi 10 fatias de salmão",""]],
+ "Combo 9":[[12,"Joy Salmão Tradicional","1 un"],[12,"Joy Salmão Maçaricado + Geleia de Pimenta","1 un"],[2,"Uramaki Filadélfia","5 un"],[1,"Sashimi 10 fatias de salmão",""]]
 };
 function mkItem(q,nome,un,from,fq){
   let cat="Outros", disp=nome;
@@ -1386,9 +1388,11 @@ function itemThumb(it){
   return `<span class="ithumb" data-zoom="${src}" aria-label="Ampliar a foto: ${esc(lb)}" title="Ampliar a foto"><img src="${src}" alt="${esc(lb)}" loading="lazy" onerror="this.parentNode.remove()"></span>`;
 }
 /* foto do combo: o sushiman toca para ampliar e ver como monta (as fotos são as mesmas do cardápio) */
-function comboThumb(label){
+const COMBO_REN_TS=1797643039387;   // pedidos lançados antes disso foram feitos com a numeração antiga dos combos
+function comboThumb(label,o){
   const m=/^Combo (\d+)$/.exec(label||""); if(!m) return "";
-  const src="img/combo-"+m[1]+".jpg?v=4";
+  let lb=label; if(o&&o.createdAt&&o.createdAt<COMBO_REN_TS) lb=COMBO_VELHO[label]||label;   // foto do combo novo equivalente
+  const src="img/combo-"+lb.slice(6)+".jpg?v=5";
   return `<button type="button" class="cthumb" data-zoom="${src}" title="Ampliar a foto do ${esc(label)}" aria-label="Ampliar a foto do ${esc(label)}"><img src="${src}" alt="${esc(label)}" loading="lazy" onerror="this.parentNode.remove()"></button>`;
 }
 function displayGroups(o){
@@ -1471,7 +1475,7 @@ function ticket(o,rec){
   const totPcs=o.items.reduce((a,i)=>a+pcsOf(i),0), isCur=mode==="sushiman"&&o.id===curId, idxs=ordIdx(o), nxt=idxs.find(i=>!o.items[i].done);
   const btn=([it,i],sub)=>`<button class="it${sub?" sub":""}${itemFoto(it)?" hasth":""}${it.done?" on":""}${isCur&&i===nxt?" cur":""}" data-act="chk" data-o="${o.id}" data-i="${i}"><span class="box">✓</span><span class="tx"><b>${it.q}×</b>${esc(sub?fullName(it):it.nome)}${pcsOf(it)?`<span class="pcs"><i>${pcsOf(it)}</i> ${pcsOf(it)===1?"peça":"peças"}</span>`:""}${perOf(it)>1&&it.q>1?`<small>${it.q} × ${perOf(it)} un</small>`:""}${ppChips(o,it,NM)}</span>${itemThumb(it)}</button>`;
   const items=displayGroups(o).map(g=>g.combo
-    ?`<div class="cmb"><div class="cl">${comboThumb(g.label)}<b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b></div><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
+    ?`<div class="cmb"><div class="cl">${comboThumb(g.label,o)}<b>${esc(g.label)}${g.fq>1?" ×"+g.fq:""}</b></div><span>${g.pcs?pcTxt(g.pcs)+" · ":""}${g.list.filter(x=>x[0].done).length}/${g.list.length} itens</span></div>`+g.list.map(x=>btn(x,true)).join("")
     :`<div class="cat">${esc(g.label)}</div>`+g.list.map(x=>btn(x,false)).join("")).join("");
   const info=rec?`<div class="info"><div><b>${esc(o.cliente||"Cliente")}</b> · ${esc(o.modo)}</div>${o.modo==="Entrega"&&o.endereco?`<div>${esc(o.endereco)}</div>`:""}${o.modo==="Entrega"&&o.mapa?`<div><a class="maplnk" href="${esc(o.mapa)}" target="_blank" rel="noopener">📍 Abrir localização no Google Maps</a></div>`:""}<div>Pagamento: <b>${esc(o.pagamento||"—")}</b>${o.pagamentoOriginal?` <small class="pgok" style="color:var(--warn)">(era ${esc(o.pagamentoOriginal)})</small>`:""}${o.pago?' <span class="pgok">✓ PAGO</span>':""}${o.cupom?` · 🎟️ Cupom <b>${esc(o.cupom)}</b>${o.desconto?" (−R$ "+esc(o.desconto)+")":""}`:""}${o.total?` · Total: <b>R$ ${esc(o.total)}</b>`:""}${o.totalOriginal?` <small class="pgok" style="color:var(--warn)">(era R$ ${esc(o.totalOriginal)}${o.ajuste?" · "+esc(o.ajuste):""})</small>`:""}</div></div>`:"";
   const obs=o.obs?`<div class="obs"><small>Observação</small>${esc(o.obs)}</div>`:"";
@@ -2212,13 +2216,15 @@ function ljRender(){
   });
 })();
 /* ---------- combos: preço e desconto (banco: catalogo/combos; a página de pedidos lê esse documento) ---------- */
-const CB_BASE={"Combo 1":142,"Combo 2":183,"Combo 3":222,"Combo 4":230,"Combo 5":296,"Combo 6":190,"Combo 7":286};
+const CB_BASE={"Combo 1":142,"Combo 2":146,"Combo 3":183,"Combo 4":190,"Combo 5":197,"Combo 6":222,"Combo 7":230,"Combo 8":286,"Combo 9":296};
+const COMBO_VELHO={"Combo 2":"Combo 3","Combo 3":"Combo 6","Combo 4":"Combo 7","Combo 5":"Combo 9","Combo 6":"Combo 4","Combo 7":"Combo 8"};   // numeração de antes de 18/12/2026 → atual
+const COMBO_NOVO=Object.fromEntries(Object.entries(COMBO_VELHO).map(([a,b])=>[b,a]));
 const CB={pub:null,work:null,err:"",loaded:false};
 const r2=v=>Math.round(v*100)/100;
 const cbNum=t=>{const v=parseFloat(String(t).replace(/\./g,m=>"").replace(",","."));return isNaN(v)?0:v};
 const cbFinal=c=>r2(c.preco*(1-(c.pct||0)/100));
 const pcShow=v=>String(Math.round(v*10)/10).replace(".",",");
-function cbFromDoc(d){ const o={}; Object.keys(CB_BASE).forEach(k=>{ const c=d&&d.items&&d.items[k]; o[k]={preco:c&&c.preco>0?+c.preco:CB_BASE[k],pct:c&&c.pct>0?+c.pct:0} }); return o }
+function cbFromDoc(d){ const o={}, ren2=!!(d&&d.ren===2); Object.keys(CB_BASE).forEach(k=>{ const kk=ren2||!d?k:(COMBO_NOVO[k]||(k==="Combo 1"?k:null)); const c=kk&&d&&d.items&&d.items[kk]; o[k]={preco:c&&c.preco>0?+c.preco:CB_BASE[k],pct:c&&c.pct>0?+c.pct:0} }); return o }
 async function cbLoad(){
   CB.err="";
   try{
@@ -2258,7 +2264,7 @@ function cbRender(){
     const r=await askConfirm({title:"Publicar os novos preços?",text:"Os clientes passam a ver estes valores na página de pedidos agora:\n"+ch.map(k=>`${k}: ${brl(cbFinal(CB.work[k]))}${CB.work[k].pct>0?` (${pcShow(CB.work[k].pct)}% de desconto sobre ${brl(CB.work[k].preco)})`:""}`).join("\n"),ok:"Publicar"});
     if(!r) return;
     try{
-      await dbRef.collection("catalogo").doc("combos").set({items:JSON.parse(JSON.stringify(CB.work)),updatedAt:Date.now()});
+      await dbRef.collection("catalogo").doc("combos").set({items:JSON.parse(JSON.stringify(CB.work)),ren:2,updatedAt:Date.now()});
       CB.pub=JSON.parse(JSON.stringify(CB.work)); cbRender(); toast("Preços publicados");
     }catch(e){ console.warn(e); toast(e&&e.code==="permission-denied"?"Falta liberar a coleção 'catalogo' nas regras do Firebase.":"Não foi possível publicar. Tente de novo.") }
   });
