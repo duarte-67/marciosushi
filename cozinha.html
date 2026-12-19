@@ -1392,7 +1392,7 @@ const COMBO_REN_TS=1797643039387;   // pedidos lançados antes disso foram feito
 function comboThumb(label,o){
   const m=/^Combo (\d+)$/.exec(label||""); if(!m) return "";
   let lb=label; if(o&&o.createdAt&&o.createdAt<COMBO_REN_TS) lb=COMBO_VELHO[label]||label;   // foto do combo novo equivalente
-  const src="img/combo-"+lb.slice(6)+".jpg?v=5";
+  const src="img/combo-"+lb.slice(6)+".jpg?v=6";
   return `<button type="button" class="cthumb" data-zoom="${src}" title="Ampliar a foto do ${esc(label)}" aria-label="Ampliar a foto do ${esc(label)}"><img src="${src}" alt="${esc(label)}" loading="lazy" onerror="this.parentNode.remove()"></button>`;
 }
 function displayGroups(o){
