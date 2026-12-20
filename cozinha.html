@@ -215,6 +215,17 @@ textarea:focus,input:focus{outline:none;border-color:var(--orange)}
 #itCat.itcat{display:flex;flex-wrap:wrap;gap:6px;background:none;border:0;padding:0;margin:4px 0 10px}#itCat.itcat button{padding:7px 13px;font-size:13.5px;background:var(--ink2);border:1px solid var(--line)}#itCat.itcat button.on{background:var(--orange);color:#fff;border-color:var(--orange)}
 .ana .tr.zero b{color:var(--muted);font-weight:600}.ana .tr.zero em{color:var(--muted)}
 .ana .tr.bad em{color:#ff8b8e}.ana .tr.good em{color:#6fe0a0}
+.ana .ins.hot li{border-left-color:#ff9a66}.ana .ins.hot li .ti{display:block;font-weight:800;font-size:13px;letter-spacing:.02em;color:#ffb48a;margin-bottom:2px}
+.ana .ins.idea li{border-left-color:var(--ok)}
+.ana .hmsg.warn{background:var(--ink);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;color:var(--muted)}
+.ana .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ana .tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:430px}
+.ana .tbl th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;padding:4px 4px;white-space:nowrap;border-bottom:1px solid var(--line)}.ana .tbl th:first-child,.ana .tbl td:first-child{text-align:left}
+.ana .tbl td{text-align:center;padding:7px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ana .tbl td:first-child{min-width:120px;padding-right:8px}.ana .tbl td b{font-weight:700;display:block}
+.ana .hb{display:block;height:4px;background:var(--line);border-radius:99px;margin-top:4px;overflow:hidden}.ana .hb u{display:block;height:100%;background:var(--orange);border-radius:99px;text-decoration:none}
+.ana details.ads{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px}.ana details.ads>summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:14px;list-style:none}.ana details.ads>summary::-webkit-details-marker{display:none}.ana details.ads[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}
+
 .cbp .cbrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px;background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
 .cbp .cbrow>b{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:16px}
 .cbp .cbrow>b i{font-style:normal;background:var(--orange);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px}
@@ -2423,21 +2434,24 @@ function cpRender(){
 })();
 
 /* ---------- comportamento dos clientes (medido na página de pedidos) ---------- */
-const A={range:"7",rows:[],loading:false,err:"",local:false};
+const A={range:"7",rows:[],prev:[],loading:false,err:"",local:false};
 async function anaLoad(){
   A.loading=true; A.err=""; anaRender();
   try{
-    if(!shared||!dbRef){ A.local=true; A.rows=[] }
+    if(!shared||!dbRef){ A.local=true; A.rows=[]; A.prev=[] }
     else{
-      A.local=false; const since=A.range==="all"?0:A.range==="1"?(()=>{const d=new Date();d.setHours(0,0,0,0);return +d})():Date.now()-(+A.range)*86400000; let rows;
+      A.local=false; const now=Date.now();
+      const since=A.range==="all"?0:A.range==="1"?(()=>{const d=new Date();d.setHours(0,0,0,0);return +d})():now-(+A.range)*86400000;
+      const since2=since?since-(now-since):0;   // período anterior de mesmo tamanho, para dizer o que está subindo ou caindo
+      let rows;
       try{
-        let q=dbRef.collection("analytics"); if(since) q=q.where("t0",">=",since);
-        const snap=await q.orderBy("t0","desc").limit(3000).get(); rows=snap.docs.map(d=>d.data());
+        let q=dbRef.collection("analytics"); if(since2) q=q.where("t0",">=",since2);
+        const snap=await q.orderBy("t0","desc").limit(4000).get(); rows=snap.docs.map(d=>d.data());
       }catch(e1){
         if(e1&&e1.code==="permission-denied") throw e1;
-        const snap=await dbRef.collection("analytics").get(); rows=snap.docs.map(d=>d.data()).filter(o=>(o.t0||0)>=since);
+        const snap=await dbRef.collection("analytics").get(); rows=snap.docs.map(d=>d.data()).filter(o=>(o.t0||0)>=since2);
       }
-      A.rows=rows;
+      A.rows=rows.filter(o=>(o.t0||0)>=since); A.prev=since?rows.filter(o=>(o.t0||0)<since):[];
     }
   }catch(e){ console.warn(e); A.err=e&&e.code==="permission-denied"?"Sem permissão para ler as estatísticas. Libere a coleção 'analytics' nas regras do Firebase.":"Não foi possível carregar as estatísticas." }
   A.loading=false; anaRender();
@@ -2445,29 +2459,121 @@ async function anaLoad(){
 const fmtS=n=>{n=Math.round(n); return n<60?n+"s":Math.floor(n/60)+"min"+(n%60?" "+String(n%60).padStart(2,"0")+"s":"")};
 const pc=(a,b)=>b?Math.round(a/b*100):0;
 const sumObj=o=>Object.values(o||{}).reduce((a,v)=>a+(+v||0),0);
-const itName=k=>k.replace("|"," · ");
+const itName=k=>String(k||"").replace("|"," · ");
+const shortName=k=>String(k||"").split("|").pop();
+const okRow=r=>(r.dur||0)>=3||r.sent;
+/* interesse por item: quem olhou (≥2s), abriu a composição, ampliou a foto, adicionou, tirou e, de fato, pediu. Cada visita conta 1 vez. */
+function anaStats(R){
+  const it={}, g=k=>it[k]||(it[k]={k,t:0,look:0,intr:0,ex:0,zm:0,add:0,rm:0,buy:0,qty:0,ab:0});
+  R.forEach(r=>{
+    const S=new Set();
+    Object.entries(r.iv||{}).forEach(([k,v])=>{ const x=g(k); x.t+=v; if(v>=2){ x.look++; S.add(k) } });
+    Object.entries(r.ia||{}).forEach(([k,v])=>{ if(v>0){ g(k).add++; S.add(k) } });
+    Object.entries(r.ex||{}).forEach(([k,v])=>{ if(v>0){ g(k).ex++; S.add(k) } });
+    Object.entries(r.zm||{}).forEach(([k,v])=>{ if(v>0){ g(k).zm++; S.add(k) } });
+    Object.entries(r.rm||{}).forEach(([k,v])=>{ if(v>0) g(k).rm++ });
+    S.forEach(k=>g(k).intr++);
+    if(r.sent) Object.entries(r.buy||{}).forEach(([k,v])=>{ const x=g(k); x.buy++; x.qty+=(+v||0) });
+    else Object.keys(r.ce||{}).forEach(k=>{ g(k).ab++ });
+  });
+  Object.values(it).forEach(x=>{ x.heat=x.intr+2*x.zm+3*x.ex+4*x.add });
+  return it;
+}
+/* uma "pessoa" = um aparelho (cookie anônimo). O nome só aparece se naquele aparelho alguém enviou um pedido. */
+function anaVisitors(R){
+  const m={};
+  R.forEach(r=>{ if(!r.vid) return;
+    const v=m[r.vid]=m[r.vid]||{vid:r.vid,n:0,dur:0,sent:false,nome:"",ex:{},zm:{},ia:{},last:0,city:"",os:"",br:""};
+    v.n++; v.dur+=r.dur||0; if(r.sent){ v.sent=true; if(r.nome) v.nome=r.nome }
+    ["ex","zm","ia"].forEach(f=>Object.entries(r[f]||{}).forEach(([k,x])=>{ v[f][k]=(v[f][k]||0)+(+x||0) }));
+    if((r.t0||0)>=v.last){ v.last=r.t0||0; v.city=r.city||v.city; v.os=r.os||v.os; v.br=r.br||v.br }
+  });
+  return Object.values(m).map(v=>(v.score=sumObj(v.ex)*3+sumObj(v.zm)*2+sumObj(v.ia)*2+(v.n-1)*2,v));
+}
 function anaCalc(){
-  const R=A.rows.filter(r=>(r.dur||0)>=3||r.sent), n=R.length, o={n};
+  const R=A.rows.filter(okRow), P=A.prev.filter(okRow), n=R.length, o={n,np:P.length};
   if(!n) return o;
   o.uniq=new Set(R.map(r=>r.vid)).size; o.ret=R.filter(r=>r.ret).length;
   o.avg=R.reduce((a,r)=>a+(r.dur||0),0)/n; o.bounce=R.filter(r=>(r.dur||0)<10&&!sumObj(r.ia)).length;
   o.added=R.filter(r=>sumObj(r.ia)>0||(r.maxCart||0)>0).length; o.cart=R.filter(r=>r.cartOpen).length; o.sent=R.filter(r=>r.sent).length;
-  o.mob=R.filter(r=>r.dev==="m").length;
+  o.mob=R.filter(r=>r.dev==="m").length; o.nv2=R.filter(r=>r.v>=2).length;
   o.src={}; R.forEach(r=>{const k=r.src||"direto"; o.src[k]=(o.src[k]||0)+1});
+  o.srcSent={}; R.filter(r=>r.sent).forEach(r=>{const k=r.src||"direto"; o.srcSent[k]=(o.srcSent[k]||0)+1});
   o.hours=Array(24).fill(0); R.forEach(r=>{o.hours[new Date(r.t0).getHours()]++});
+  o.dow=Array(7).fill(0); R.forEach(r=>{o.dow[new Date(r.t0).getDay()]++});
   const sec={}; R.forEach(r=>Object.entries(r.sec||{}).forEach(([k,v])=>{const x=sec[k]=sec[k]||{k,t:0,r:0}; x.t+=v; x.r++}));
   o.sec=Object.values(sec).sort((a,b)=>b.t-a.t);
-  const it={}; R.forEach(r=>{
-    Object.entries(r.iv||{}).forEach(([k,v])=>{const x=it[k]=it[k]||{k,t:0,look:0,add:0}; x.t+=v; if(v>=2) x.look++});
-    Object.entries(r.ia||{}).forEach(([k,v])=>{const x=it[k]=it[k]||{k,t:0,look:0,add:0}; if(v>0) x.add++});
-  });
-  o.items=Object.values(it); o.cartAdds=o.items.reduce((a,x)=>a+x.add,0);
+  o.st=anaStats(R); o.pst=anaStats(P); o.items=Object.values(o.st); o.cartAdds=o.items.reduce((a,x)=>a+x.add,0);
   const cnt=f=>{const m={}; R.forEach(r=>{const k=f(r); if(k) m[k]=(m[k]||0)+1}); return Object.entries(m).sort((a,b)=>b[1]-a[1])};
   o.places=cnt(r=>r.city?(r.city+(r.reg?", "+r.reg:"")):(r.cc?"País: "+r.cc:"")); o.noPlace=R.filter(r=>!r.city&&!r.cc).length;
   o.os=cnt(r=>r.os); o.br=cnt(r=>r.br);
   o.recent=R.slice().sort((a,b)=>(b.t0||0)-(a.t0||0)).slice(0,15);
   const SD=R.filter(r=>r.sent).sort((a,b)=>(b.t0||0)-(a.t0||0)); o.senders=SD.filter(r=>r.nome).slice(0,40); o.nSenders=SD.filter(r=>r.nome).length; o.sentNoName=SD.filter(r=>!r.nome).length;
+  /* pedidos de verdade */
+  const tots=SD.map(r=>+r.tot||0).filter(x=>x>0); o.ticket=tots.length?tots.reduce((a,b)=>a+b,0)/tots.length:0; o.nTicket=tots.length;
+  o.pag=cnt2(SD,r=>r.pag); o.modo=cnt2(SD,r=>r.modo==="Entrega"?"Entrega":r.modo==="Retirada"?"Retirada":"");
+  /* carrinhos que ficaram pelo caminho */
+  o.aband=R.filter(r=>!r.sent&&sumObj(r.ce)>0);
+  const ab={}; o.aband.forEach(r=>Object.keys(r.ce).forEach(k=>{ab[k]=(ab[k]||0)+1})); o.abTop=Object.entries(ab).sort((a,b)=>b[1]-a[1]);
+  /* cupons */
+  const cp={}; R.forEach(r=>{ if(r.cup){ const x=cp[r.cup]=cp[r.cup]||{c:r.cup,t:0,ok:0}; x.t++; if(r.cupOk) x.ok++ } }); o.cup=Object.values(cp).sort((a,b)=>b.t-a.t);
+  /* pessoas */
+  o.vis=anaVisitors(R); o.back=o.vis.filter(v=>v.n>=2);
+  o.hotPeople=o.vis.filter(v=>!v.sent&&v.score>=3).sort((a,b)=>b.score-a.score||b.last-a.last).slice(0,12);
+  const ta=R.map(r=>r.tAdd).filter(x=>x>0).sort((a,b)=>a-b); o.tAdd=ta.length?ta[Math.floor(ta.length/2)]:0; o.nTAdd=ta.length;
+  o.ach=R.filter(r=>sumObj(r.ct)>0).length;
   return o;
+}
+function cnt2(L,f){ const m={}; L.forEach(r=>{const k=f(r); if(k) m[k]=(m[k]||0)+1}); return Object.entries(m).sort((a,b)=>b[1]-a[1]) }
+const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+function anaTrend(x,P){   // sobe ou desce em relação ao período anterior
+  const p=P&&P[x.k]; const ph=p?p.heat:0;
+  if(x.heat<3) return {t:"",up:false};
+  if(ph<3) return {t:A.range==="all"?"":"novidade neste período",up:A.range!=="all"&&ph===0&&x.heat>=5};
+  const d=Math.round((x.heat-ph)/ph*100);
+  return {t:(d>=0?"▲ +":"▼ ")+d+"% sobre o período anterior",up:d>=50};
+}
+function anaInsights(d){
+  const n=d.n, C=[], I=[], items=d.items, nm=x=>`<b>${esc(shortName(x.k))}</b>`;
+  const hot=items.filter(x=>x.heat>=3).sort((a,b)=>b.heat-a.heat);
+  const combos=hot.filter(x=>x.k.startsWith("Combos|")), outros=hot.filter(x=>!x.k.startsWith("Combos|"));
+  /* 1. o que está quente */
+  if(hot[0]){ const x=hot[0], tr=anaTrend(x,d.pst);
+    C.push({i:"🔥",t:"O que está bombando",h:`${nm(x)} é o que mais desperta interesse: <b>${x.intr}</b> ${x.intr===1?"visita":"visitas"} se interessaram${x.add?`, ${x.add} adicionaram`:""}${x.ex?`, ${x.ex} abriram a composição`:""}${x.zm?`, ${x.zm} ampliaram a foto`:""}.${tr.t?`<small>${tr.t}</small>`:""}`}) }
+  const sub=hot.filter(x=>anaTrend(x,d.pst).up&&x!==hot[0])[0];
+  if(sub) C.push({i:"📈",t:"Subindo",h:`${nm(sub)} está ganhando interesse: ${anaTrend(sub,d.pst).t}.`});
+  /* 2. interesse que não vira pedido */
+  const nogo=hot.filter(x=>x.intr>=3&&x.add/x.intr<.25).sort((a,b)=>b.intr*(1-b.add/b.intr)-a.intr*(1-a.add/a.intr))[0];
+  if(nogo){ const cb=nogo.k.startsWith("Combos|");
+    C.push({i:"👀",t:"Interesse que não vira pedido",h:`${nm(nogo)}: ${nogo.intr} se interessaram, ${nogo.add?`só ${nogo.add} adicionaram`:"ninguém adicionou"}${nogo.ex?` (${nogo.ex} abriram a composição)`:""}.<small>${cb?"Quem abre a composição está comparando: ":""}pode ser preço, descrição ou foto. Boa candidata a promoção ou a teste de texto.</small>`}) }
+  /* 3. carrinho abandonado */
+  if(d.aband.length>=2){ const t=d.abTop[0];
+    C.push({i:"🛒",t:"Carrinhos que ficaram pelo caminho",h:`<b>${d.aband.length}</b> ${d.aband.length===1?"visita montou carrinho e não enviou":"visitas montaram carrinho e não enviaram"} o pedido (${pc(d.aband.length,n)}% das visitas).${t?` Item mais presente: <b>${esc(shortName(t[0]))}</b> (${t[1]}×).`:""}<small>Quem chega até aqui já quer comprar: frete grátis ou um brinde por tempo limitado costuma ajudar.</small>`}) }
+  /* 4. quem volta */
+  if(d.back.length) C.push({i:"🔁",t:"Quem volta",h:`<b>${d.back.length}</b> ${d.back.length===1?"aparelho voltou":"aparelhos voltaram"} mais de uma vez neste período, e <b>${d.back.filter(v=>v.sent).length}</b> deles já pediu.<small>Quem volta e ainda não pediu está decidindo: é o melhor público para um cupom de primeira compra.</small>`});
+  /* 5. pedidos enviados */
+  if(d.sent){ const tp=d.pag[0], md=d.modo[0], top=Object.values(d.st).filter(x=>x.qty>0).sort((a,b)=>b.qty-a.qty)[0];
+    C.push({i:"✅",t:"O que realmente foi pedido",h:`<b>${d.sent}</b> ${d.sent===1?"pedido enviado":"pedidos enviados"}${d.nTicket?`, ticket médio de itens <b>${brl(d.ticket)}</b>`:""}.${tp?` Pagamento mais escolhido: <b>${esc(tp[0])}</b> (${pc(tp[1],d.sent)}%).`:""}${md?` ${esc(md[0])}: ${pc(md[1],d.sent)}%.`:""}${top?` Mais pedido: <b>${esc(shortName(top.k))}</b> (${top.qty} un).`:""}`}) }
+  /* 6. cupons */
+  if(d.cup.length){ const t=d.cup[0], tot=d.cup.reduce((a,x)=>a+x.t,0), ok=d.cup.reduce((a,x)=>a+x.ok,0);
+    C.push({i:"🏷️",t:"Cupons",h:`<b>${tot}</b> ${tot===1?"tentativa":"tentativas"} de usar cupom, <b>${ok}</b> ${ok===1?"valeu":"valeram"}. Mais digitado: <b>${esc(t.c)}</b> (${t.t}×).${tot-ok>0?`<small>${tot-ok} não valeram: pode ser código errado, valor mínimo ou regra do cupom. Vale conferir se o cliente entendeu a regra.</small>`:""}`}) }
+  /* 7. horário e dia */
+  const pk=d.hours.indexOf(Math.max(...d.hours)), pd=d.dow.indexOf(Math.max(...d.dow));
+  C.push({i:"⏰",t:"Quando acessam",h:`O maior movimento é por volta das <b>${pk}h</b>${n>=14?` e na <b>${DIAS[pd]}</b>`:""}. ${pc(d.mob,n)}% usam o celular.<small>Publique o status ou o post cerca de 1h antes desse pico.</small>`});
+  /* 8. canais */
+  const srcs=Object.entries(d.src).sort((a,b)=>b[1]-a[1]);
+  if(srcs.length>1||srcs[0]&&srcs[0][0]!=="direto"){ const s=srcs[0], cv=Object.entries(d.src).filter(([k,v])=>v>=3).map(([k,v])=>[k,(d.srcSent[k]||0)/v]).sort((a,b)=>b[1]-a[1])[0];
+    C.push({i:"🧭",t:"De onde vêm",h:`A maior parte chega por <b>${esc(s[0])}</b> (${pc(s[1],n)}%).${cv&&cv[1]>0?` Quem mais envia pedido: <b>${esc(cv[0])}</b> (${Math.round(cv[1]*100)}% das visitas).`:""}<small>Para saber qual divulgação vende, use um cupom diferente em cada canal (Instagram, lista, status).</small>`}) }
+  if(d.nTAdd>=5) C.push({i:"⚡",t:"Decisão",h:`Metade dos clientes que adicionam algo fazem isso em até <b>${fmtS(d.tAdd)}</b> depois de abrir a página.<small>${d.tAdd<=25?"Decidem rápido: as primeiras telas importam muito.":"Demoram para decidir: fotos e descrições ajudam a convencer."}</small>`});
+  /* ideias de promoção a partir do que apareceu */
+  if(combos[0]){ const c=combos[0]; I.push(`<b>Destaque o ${esc(shortName(c.k))}</b> no status e no Instagram: é o combo que mais chama atenção agora. Use um cupom só para esse post e compare os pedidos com o cupom nos próximos dias.`) }
+  if(nogo&&nogo.k.startsWith("Combos|")) I.push(`<b>${esc(shortName(nogo.k))}</b> atrai olhares mas poucos adicionam. Teste mostrar nos posts o que vem no combo e o preço médio por peça, ou ofereça um brinde pequeno (sem mexer no preço) por 3 dias.`);
+  else if(nogo) I.push(`<b>${esc(shortName(nogo.k))}</b> atrai olhares mas poucos adicionam. Teste uma foto nova ou uma frase curta de venda antes de baixar o preço.`);
+  if(outros[0]&&combos[0]) I.push(`<b>${esc(shortName(outros[0].k))}</b> é o item avulso mais quente: pode ser a estrela de um combo novo ou de uma oferta "leve 2".`);
+  if(d.aband.length>=2) I.push(`<b>Recupere quem não finalizou</b>: um aviso no status do tipo "Pedidos até as 22h com frete grátis hoje" fala com esse grupo sem precisar de nome ou telefone.`);
+  if(d.back.some(v=>!v.sent)) I.push(`<b>Cupom de primeiro pedido</b> para quem já voltou e ainda não pediu (o mesmo código só no Instagram, para saber se funcionou).`);
+  if(d.sent>=3) I.push(`<b>Recompra</b>: quem já pediu pode receber, junto com o próximo pedido, um cupom para a semana seguinte.`);
+  return {C,I,hot,combos,outros};
 }
 function anaRender(){
   const out=$("#anaOut"); if(!out) return;
@@ -2477,29 +2583,40 @@ function anaRender(){
   if(A.local){ out.innerHTML='<p class="hmsg">Sem conexão com o banco: as estatísticas só aparecem com o banco ligado.</p>'; return }
   const d=anaCalc(), n=d.n;
   if(!n){ out.innerHTML='<p class="hmsg">Ainda não há visitas medidas neste período. Elas começam a aparecer assim que clientes abrirem a página de pedidos.</p>'; return }
-  const ins=[];
+  const X=anaInsights(d);
   const stages=[["entram na página",n],["adicionam algo ao carrinho",d.added],["abrem o pedido",d.cart],["enviam pelo WhatsApp",d.sent]];
-  let worst=null; for(let i=1;i<stages.length;i++){ const lost=stages[i-1][1]-stages[i][1]; if(stages[i-1][1]>0&&(!worst||lost/stages[i-1][1]>worst.p)) worst={p:lost/stages[i-1][1],a:stages[i-1][0],b:stages[i][0],lost} }
-  ins.push(`<b>${pc(d.sent,n)}%</b> das visitas terminam enviando o pedido e <b>${pc(d.added,n)}%</b> adicionam algo ao carrinho.${worst&&worst.lost>0?`<small>A maior perda está entre “${worst.a}” e “${worst.b}”: ${Math.round(worst.p*100)}% param aí.</small>`:""}`);
-  if(d.bounce/n>=.3) ins.push(`<b>${pc(d.bounce,n)}%</b> saem em menos de 10 segundos sem adicionar nada.<small>Vale conferir se a primeira tela (topo e primeiros itens) está convidando a continuar.</small>`);
-  if(d.sec.length){ const top=d.sec[0]; ins.push(`A seção em que mais ficam é <b>${esc(top.k)}</b>: média de ${fmtS(top.t/n)} por visita.`);
-    const low=d.sec.filter(x=>x.k!==top.k).sort((a,b)=>a.r-b.r)[0]; if(low&&pc(low.r,n)<=60) ins.push(`Só <b>${pc(low.r,n)}%</b> das visitas chegam a <b>${esc(low.k)}</b>.<small>Quem não rola até lá nunca vê esses itens.</small>`); }
-  const ign=d.items.filter(x=>x.look>=3&&x.add/x.look<.25).sort((a,b)=>b.look*(1-b.add/b.look)-a.look*(1-a.add/a.look))[0];
-  if(ign) ins.push(`<b>${esc(itName(ign.k))}</b> é muito visto (${ign.look} visitas) mas ${ign.add?`só ${ign.add} adicionaram`:"ninguém adicionou"}.<small>Pode ser preço, descrição ou foto: vale testar.</small>`);
-  const best=d.items.filter(x=>x.look>=3&&x.add>0).sort((a,b)=>b.add/b.look-a.add/a.look||b.add-a.add)[0];
-  if(best) ins.push(`<b>${esc(itName(best.k))}</b> converte bem: ${best.add} de ${best.look} que olharam adicionaram (${pc(best.add,best.look)}%).`);
-  const pk=d.hours.indexOf(Math.max(...d.hours)); ins.push(`${pc(d.mob,n)}% acessam pelo celular. O maior movimento é por volta das <b>${pk}h</b>.`);
-  if(n<30) ins.push(`<small style="margin:0">Poucos dados ainda (${n} visitas). As tendências ficam mais confiáveis a partir de umas 30 visitas.</small>`);
   const srcs=Object.entries(d.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${esc(k)} ${pc(v,n)}%`).join(" · ");
   const maxS=d.sec[0]?d.sec[0].t:1, bar=(l,v,m,e,g)=>`<div class="ab"><span>${l}</span><div class="bt"><i class="${g?"g":""}" style="width:${Math.max(2,Math.round(v/m*100))}%"></i></div><em>${e}</em></div>`;
   const row=(x,cls)=>`<div class="tr ${cls||""}"><b>${esc(itName(x.k))}</b><em>${cls==="bad"?`${x.add} de ${x.look}`:cls==="good"?`${x.add} pedidos`:fmtS(x.t/n)+" / visita"}</em><span>visto por ${x.look} ${x.look===1?"visita":"visitas"} · tempo total ${fmtS(x.t)}</span><span style="text-align:right">${x.look?pc(x.add,x.look)+"% adicionam":"—"}</span></div>`;
   const most=d.items.slice().sort((a,b)=>b.t-a.t).slice(0,8);
   const added=d.items.filter(x=>x.add>0).sort((a,b)=>b.add-a.add).slice(0,8);
   const ignored=d.items.filter(x=>x.look>=3&&x.add/x.look<.25).sort((a,b)=>b.look*(1-b.add/b.look)-a.look*(1-a.add/a.look)).slice(0,8);
-  out.innerHTML=`<div class="hsum"><div><b>${n}</b><span>visitas</span></div><div><b>${d.uniq}</b><span>pessoas (aparelhos)</span></div><div><b>${fmtS(d.avg)}</b><span>tempo médio na página</span></div><div><b>${pc(d.sent,n)}%</b><span>enviam o pedido</span></div></div>
-  <h5>O que os dados dizem</h5><ul class="ins">${ins.map(x=>`<li>${x}</li>`).join("")}</ul>
+  /* tabela interesse → pedido */
+  const rank=new Map(X.hot.map((x,i)=>[x.k,i]));
+  const tbl=(L,max)=>{ L=L.slice(0,max); if(!L.length) return '<p class="hmsg" style="margin-top:0">Ainda sem dados neste período.</p>'; const mx=Math.max(1,...L.map(x=>x.heat));
+    return `<div class="tw"><table class="tbl"><thead><tr><th>Item</th><th title="Ficaram olhando (2s ou mais)">👀 Viram</th><th title="Abriram 'Ver composição'">📖 Comp.</th><th title="Ampliaram a foto">🔍 Foto</th><th>➕ Add</th><th>➖ Tirou</th><th>✅ Pediu</th></tr></thead><tbody>${L.map(x=>{const r=rank.get(x.k), tr=anaTrend(x,d.pst), ico=r!==undefined&&r<3&&x.heat>=5?"🔥 ":tr.up?"📈 ":"";
+      return `<tr><td><b>${ico}${esc(shortName(x.k))}</b><i class="hb"><u style="width:${Math.max(3,Math.round(x.heat/mx*100))}%"></u></i></td><td>${x.intr}</td><td>${x.ex||"–"}</td><td>${x.zm||"–"}</td><td>${x.add||"–"}</td><td>${x.rm||"–"}</td><td>${x.buy||"–"}</td></tr>`}).join("")}</tbody></table></div>`};
+  const allCombos=d.items.filter(x=>x.k.startsWith("Combos|")).sort((a,b)=>b.heat-a.heat||b.t-a.t);
+  const allOutros=d.items.filter(x=>!x.k.startsWith("Combos|")&&x.heat>0).sort((a,b)=>b.heat-a.heat);
+  /* pessoas */
+  const tags=v=>{ const t=[]; Object.entries(v.ex).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([k,c])=>t.push(`abriu a composição de ${esc(shortName(k))}${c>1?" "+c+"×":""}`)); Object.entries(v.zm).sort((a,b)=>b[1]-a[1]).slice(0,1).forEach(([k])=>t.push(`ampliou a foto de ${esc(shortName(k))}`)); Object.entries(v.ia).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([k])=>t.push(`adicionou ${esc(shortName(k))}`)); return t.join(" · ")||"voltou à página" };
+  const pessoa=v=>{ const dt=new Date(v.last||0); return `<div class="tr"><b>Visitante #${esc(String(v.vid).slice(-4).toUpperCase())}</b><em>${v.n} ${v.n===1?"visita":"visitas"}</em><span style="grid-column:1/-1">${tags(v)}</span><span style="grid-column:1/-1">${v.city?esc(v.city)+" · ":""}${esc([v.os,v.br].filter(Boolean).join(" · "))}${v.last?" · "+dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+hhmm(v.last):""}</span></div>` };
+  const avisos=[];
+  if(n<30) avisos.push(`Poucos dados ainda (${n} visitas): leia isto como <b>direção</b>, não como prova. Com menos de umas 30 visitas, um único cliente muda o resultado.`);
+  if(d.nv2<n) avisos.push(`${d.nv2===0?"Nenhuma das "+n+" visitas tem":"Só "+d.nv2+" das "+n+" visitas "+(d.nv2===1?"tem":"têm")} os dados novos (abrir composição, ampliar foto, tirar do carrinho, cupom). Eles vão aparecendo conforme os clientes usam a página atualizada.`);
+  out.innerHTML=`<div class="hsum"><div><b>${n}</b><span>visitas${d.np?` (antes: ${d.np})`:""}</span></div><div><b>${d.uniq}</b><span>pessoas (aparelhos)</span></div><div><b>${pc(d.sent,n)}%</b><span>enviam o pedido</span></div><div><b>${fmtS(d.avg)}</b><span>tempo médio na página</span></div></div>
+  ${avisos.map(a=>`<p class="hmsg warn">${a}</p>`).join("")}
+  <h5>🔥 O que está quente agora</h5>${X.C.length?`<ul class="ins hot">${X.C.map(c=>`<li><span class="ti">${c.i} ${c.t}</span><div>${c.h}</div></li>`).join("")}</ul>`:'<p class="hmsg">Ainda sem sinais claros.</p>'}
+  ${X.I.length?`<h5>💡 Ideias de promoção a partir disso</h5><ul class="ins idea">${X.I.map(x=>`<li>${x}</li>`).join("")}</ul><p class="hmsg" style="margin-top:6px">Mude uma coisa por vez, use um cupom diferente por canal e compare por 1 a 2 semanas. Com poucos pedidos só diferenças grandes aparecem.</p>`:""}
+  <h5>🍱 Combos: do interesse ao pedido</h5>${tbl(allCombos,12)}
+  <h5>🍣 Itens avulsos mais quentes</h5>${tbl(allOutros,10)}
+  <p class="hmsg">A barra mostra o "calor": quem olhou + 2× quem ampliou a foto + 3× quem abriu a composição + 4× quem adicionou. 🔥 = top 3 · 📈 = subiu bastante sobre o período anterior. "Pediu" conta só pedidos enviados.</p>
+  <h5>🙋 Quem está de olho e ainda não pediu</h5><div class="tb">${d.hotPeople.map(pessoa).join("")||'<p class="hmsg" style="margin-top:0">Ninguém com interesse forte sem pedido neste período (ou os dados novos ainda estão chegando).</p>'}</div>
+  <p class="hmsg">São aparelhos, não pessoas identificadas: o sistema não sabe o nome de quem só navega. O nome só existe para quem enviou um pedido (lista abaixo).</p>
+  <details class="ads"><summary>📂 Detalhes completos (funil, seções, itens, locais, aparelhos, visitas)</summary>
   <h5>Do acesso ao pedido</h5><div class="fn">${stages.map((s,i)=>bar("Visitas que "+s[0],s[1],n,`${s[1]} · ${pc(s[1],n)}%`,i===3)).join("")}</div>
   <h5>Tempo em cada seção (média por visita)</h5><div class="fn">${d.sec.map(x=>bar(esc(x.k),x.t,maxS,`${fmtS(x.t/n)} · ${pc(x.r,n)}% chegam`)).join("")}</div>
+  <h5>Categorias tocadas no menu</h5><p class="hmsg" style="margin-top:0">${d.ach?`${d.ach} ${d.ach===1?"visita usou":"visitas usaram"} os botões de categoria.`:"Ainda sem dados."}</p>
   <h5>Itens mais olhados</h5><div class="tb">${most.map(x=>row(x)).join("")||'<p class="hmsg">Sem dados ainda.</p>'}</div>
   <h5>Itens mais adicionados</h5><div class="tb">${added.map(x=>row(x,"good")).join("")||'<p class="hmsg">Ninguém adicionou itens neste período.</p>'}</div>
   <h5>Olham, mas ignoram</h5><div class="tb">${ignored.map(x=>row(x,"bad")).join("")||'<p class="hmsg">Nenhum item com muita visualização e pouca adição (ou ainda poucos dados).</p>'}</div>
@@ -2507,12 +2624,13 @@ function anaRender(){
   ${d.noPlace?`<p class="hmsg">${d.noPlace} ${d.noPlace===1?"visita ficou":"visitas ficaram"} sem localização (bloqueador de anúncios, VPN ou sem internet para consultar).</p>`:""}
   <h5>Aparelhos</h5><div class="fn">${d.os.slice(0,5).map(([k,v])=>bar(esc(k),v,d.os[0][1],`${v} · ${pc(v,n)}%`,true)).join("")}</div>
   <p class="hmsg" style="margin-top:8px">Navegador: ${d.br.slice(0,5).map(([k,v])=>`${esc(k)} ${pc(v,n)}%`).join(" · ")||"—"}</p>
-  ${(d.nSenders||d.sentNoName)?`<h5>Quem enviou pedido${d.nSenders?` (${d.nSenders})`:""}</h5><div class="tb">${d.senders.map(r=>{const dt=new Date(r.t0||0), pl=r.city?(r.city+(r.reg?", "+r.reg:"")):"";
-    return `<div class="tr good"><b>${esc(r.nome)}</b><em>${esc(r.ent||"—")}</em><span>${dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${hhmm(r.t0||0)}${pl?" · acessou de "+esc(pl)+" (aproximado)":""}</span></div>`}).join("")||'<p class="hmsg" style="margin-top:0">Nenhum pedido deste período tem o nome guardado.</p>'}</div>${d.sentNoName&&d.nSenders?`<p class="hmsg">${d.sentNoName} ${d.sentNoName===1?"pedido enviado":"pedidos enviados"} antes desta função não ${d.sentNoName===1?"tem":"têm"} o nome guardado.</p>`:""}`:""}
   <h5>Últimas visitas</h5><div class="tb">${d.recent.map(r=>{const dt=new Date(r.t0||0), res=r.sent?"enviou o pedido":(sumObj(r.ia)||r.maxCart)?"adicionou ao carrinho":"só olhou", pl=r.city?(r.city+(r.reg?", "+r.reg:"")):"";
-    return `<div class="tr ${r.sent?"good":""}"><b>${esc(r.nome||pl||"Local desconhecido")}</b><em>${esc(res)}</em><span>${r.ent?esc(r.ent)+" · ":""}${dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${hhmm(r.t0||0)} · ${esc([r.os,r.br].filter(Boolean).join(" · ")||"aparelho ?")}${r.scr?" · "+esc(r.scr):""} · ${fmtS(r.dur||0)} na página${r.ret?" · já tinha voltado":""}</span><span style="text-align:right">${r.nome&&pl?esc(pl)+" · ":""}${r.ip?"IP "+esc(r.ip):""}</span></div>`}).join("")}</div>
+    return `<div class="tr ${r.sent?"good":""}"><b>${esc(r.nome||pl||"Local desconhecido")}</b><em>${esc(res)}</em><span>${r.ent?esc(r.ent)+" · ":""}${dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${hhmm(r.t0||0)} · ${esc([r.os,r.br].filter(Boolean).join(" · ")||"aparelho ?")}${r.scr?" · "+esc(r.scr):""} · ${fmtS(r.dur||0)} na página${r.ret?" · já tinha voltado":""}</span></div>`}).join("")}</div>
   <h5>Origem do acesso</h5><p class="hmsg" style="margin-top:0">${srcs} · ${d.ret} ${d.ret===1?"visita":"visitas"} de quem já tinha voltado antes (${pc(d.ret,n)}%)</p>
-  <p class="hmsg">A localização vem do IP e é aproximada (costuma indicar a cidade do provedor de internet, e pode errar). O IP é guardado com o último número zerado. Só quem envia o pedido tem o nome e a cidade da entrega (ou “Retirada”) guardados; telefone e endereço não são guardados. “Olhou” = o item ficou pelo menos 2 segundos no meio da tela do cliente.</p>`;
+  </details>
+  ${(d.nSenders||d.sentNoName)?`<h5>Quem enviou pedido${d.nSenders?` (${d.nSenders})`:""}</h5><div class="tb">${d.senders.map(r=>{const dt=new Date(r.t0||0), pl=r.city?(r.city+(r.reg?", "+r.reg:"")):"", cart=r.buy?Object.entries(r.buy).map(([k,v])=>v+"× "+shortName(k)).join(", "):"";
+    return `<div class="tr good"><b>${esc(r.nome)}</b><em>${esc(r.ent||"—")}${r.tot?" · "+brl(r.tot):""}</em><span>${dt.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${hhmm(r.t0||0)}${pl?" · acessou de "+esc(pl)+" (aproximado)":""}${r.pag?" · "+esc(r.pag):""}${r.cup?" · cupom "+esc(r.cup):""}</span>${cart?`<span style="grid-column:1/-1">${esc(cart)}</span>`:""}</div>`}).join("")||'<p class="hmsg" style="margin-top:0">Nenhum pedido deste período tem o nome guardado.</p>'}</div>${d.sentNoName&&d.nSenders?`<p class="hmsg">${d.sentNoName} ${d.sentNoName===1?"pedido enviado ficou":"pedidos enviados ficaram"} sem nome guardado (feitos antes dessa medição existir).</p>`:""}`:""}
+  <p class="hmsg">A localização vem do IP e é aproximada (costuma indicar a cidade do provedor de internet, e pode errar). O IP é guardado com o último número zerado. Cada aparelho recebe um código anônimo (cookie) para sabermos quando volta. Só quem envia o pedido tem o nome e a cidade da entrega (ou “Retirada”) guardados; telefone e endereço não são guardados. “Viu” = o item ficou pelo menos 2 segundos no meio da tela do cliente.</p>`;
 }
 async function anaReset(){
   if(!shared||!dbRef){ toast("Sem conexão com o banco."); return }
@@ -2530,8 +2648,9 @@ async function anaReset(){
 function anaCsv(){
   const R=A.rows.slice().sort((a,b)=>(b.t0||0)-(a.t0||0)); if(!R.length){ toast("Nada para baixar neste período"); return }
   const q=v=>{ v=String(v??""); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"' };
-  const head=["Data","Hora","Cidade","UF","País","IP (parcial)","Sistema","Navegador","Tela","Origem","Já tinha voltado","Segundos na página","Itens adicionados","Abriu o pedido","Enviou o pedido","Nome do cliente","Entrega / retirada"];
-  const lines=R.map(r=>{const d=new Date(r.t0||0); return [d.toLocaleDateString("pt-BR"),hhmm(r.t0||0),r.city,r.reg,r.cc,r.ip,r.os,r.br,r.scr,r.src,r.ret?"sim":"não",r.dur,sumObj(r.ia),r.cartOpen?"sim":"não",r.sent?"sim":"não",r.nome,r.ent].map(q).join(";")});
+  const mt=o=>Object.entries(o||{}).map(([k,v])=>itName(k)+(v>1?" x"+v:"")).join("; ");
+  const head=["Data","Hora","Visitante (código)","Cidade","UF","País","IP (parcial)","Sistema","Navegador","Tela","Origem","Já tinha voltado","Segundos na página","Itens adicionados","Abriu o pedido","Enviou o pedido","Nome do cliente","Entrega / retirada","Composições abertas","Fotos ampliadas","Tirou do carrinho","Categorias tocadas","Carrinho ao sair","Pedido enviado","Total dos itens (R$)","Pagamento","Cupom digitado","Cupom valeu","Segundos até o 1º item","Usou Pedir de novo"];
+  const lines=R.map(r=>{const d=new Date(r.t0||0); return [d.toLocaleDateString("pt-BR"),hhmm(r.t0||0),r.vid?String(r.vid).slice(-4).toUpperCase():"",r.city,r.reg,r.cc,r.ip,r.os,r.br,r.scr,r.src,r.ret?"sim":"não",r.dur,sumObj(r.ia),r.cartOpen?"sim":"não",r.sent?"sim":"não",r.nome,r.ent,mt(r.ex),mt(r.zm),mt(r.rm),mt(r.ct),mt(r.ce),mt(r.buy),r.tot,r.pag,r.cup,r.cup?(r.cupOk?"sim":"não"):"",r.tAdd,r.ag?"sim":"não"].map(q).join(";")});
   const blob=new Blob(["\ufeff"+[head.map(q).join(";")].concat(lines).join("\r\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="visitas-marcio-sushi-"+dayKey(Date.now())+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }

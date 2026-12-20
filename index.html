@@ -461,7 +461,7 @@ body.hascart .bh{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <b>Não consegue parar de comer sushi?</b>
     <span>Isso tem tratamento: peça ajuda (e mais um uramaki).</span>
   </div>
-  <p style="margin-top:10px;font-size:11px;opacity:.65;line-height:1.4">Medimos como o cardápio é usado para melhorar a sua experiência: aparelho, tempo na página e localização aproximada (cidade). Não guardamos nome, telefone nem endereço.</p>
+  <p style="margin-top:10px;font-size:11px;opacity:.65;line-height:1.4">Medimos como o cardápio é usado para melhorar a sua experiência: aparelho, tempo na página, o que você olha e adiciona, e localização aproximada (cidade). Só guardamos o seu nome se você enviar um pedido. Não guardamos telefone nem endereço.</p>
 </footer>
 <section class="bh" aria-label="Brotherhood Solutions">
   <div class="bh-in">
@@ -1382,7 +1382,7 @@ storeStatus(); setInterval(storeStatus, 30000);
   const osOf=()=>/iPhone|iPad|iPod/.test(ua)?"iOS":/Android/.test(ua)?"Android":/Windows/.test(ua)?"Windows":/Mac OS X|Macintosh/.test(ua)?"macOS":/Linux|X11/.test(ua)?"Linux":"outro";
   const brOf=()=>/Instagram/.test(ua)?"Instagram (app)":/FBAN|FBAV/.test(ua)?"Facebook (app)":/WhatsApp/.test(ua)?"WhatsApp (app)":/EdgA?\//.test(ua)?"Edge":/OPR\/|Opera/.test(ua)?"Opera":/SamsungBrowser/.test(ua)?"Samsung Internet":/Firefox|FxiOS/.test(ua)?"Firefox":/Chrome|CriOS/.test(ua)?"Chrome":/Safari/.test(ua)?"Safari":"outro";
   let tz="", lang=""; try{ tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""; lang=navigator.language||"" }catch(e){}
-  const S={t0:Date.now(),t1:Date.now(),vid,ret,dev:innerWidth<700?"m":"d",src:srcOf(),os:osOf(),br:brOf(),scr:Math.round(screen.width)+"x"+Math.round(screen.height),tz,lang,dur:0,sec:{},iv:{},ia:{},cartOpen:false,sent:false,maxCart:0,scroll:0};
+  const S={t0:Date.now(),t1:Date.now(),vid,ret,dev:innerWidth<700?"m":"d",src:srcOf(),os:osOf(),br:brOf(),scr:Math.round(screen.width)+"x"+Math.round(screen.height),tz,lang,dur:0,sec:{},iv:{},ia:{},cartOpen:false,sent:false,maxCart:0,scroll:0,v:2};
   /* local aproximado pelo IP (cidade/estado). O IP é guardado com o último trecho zerado (ex.: 189.12.34.0) */
   const maskIp=ip=>{ ip=String(ip||""); if(ip.indexOf(":")>-1) return ip.split(":").slice(0,3).join(":")+"::"; const q=ip.split("."); return q.length===4?q.slice(0,3).join(".")+".0":"" };
   (async()=>{
@@ -1398,7 +1398,8 @@ storeStatus(); setInterval(storeStatus, 30000);
     }catch(e){}
   })();
   const clean=k=>String(k).replace(/[.\/\[\]*`~]/g," ").slice(0,80);
-  const vis=new Set(), visI=new Set(); let lastAct=Date.now(), ms={sec:{},iv:{}}, adds={};
+  const vis=new Set(), visI=new Set(); let lastAct=Date.now(), ms={sec:{},iv:{}}, adds={}, ex={}, zm={}, rm={}, ct={};
+  const itKey=id=>{ const it=ITEMS[id]; return it?clean(it.sec+"|"+it.nome):"" }, bump=(o,k)=>{ if(k) o[k]=(o[k]||0)+1 };
   /* o que está na faixa central da tela é o que o cliente está lendo */
   const io=new IntersectionObserver(es=>es.forEach(e=>{ const k=e.target.dataset.tk; (e.target.matches(".sec")?vis:visI)[e.isIntersecting?"add":"delete"](k) }),{rootMargin:"-38% 0px -38% 0px"});
   document.querySelectorAll("#menu .sec").forEach(el=>{ const m=MENU.find(x=>x.id===el.id); if(m){ el.dataset.tk=clean(m.nome); io.observe(el) } });
@@ -1409,25 +1410,42 @@ storeStatus(); setInterval(storeStatus, 30000);
     S.dur+=1; vis.forEach(k=>ms.sec[k]=(ms.sec[k]||0)+1); visI.forEach(k=>ms.iv[k]=(ms.iv[k]||0)+1);
   },1000);
   document.addEventListener("click",e=>{
-    const b=e.target.closest&&e.target.closest("[data-a]"); if(b&&b.dataset.a==="inc"&&ITEMS[b.dataset.id]){ const it=ITEMS[b.dataset.id], k=clean(it.sec+"|"+it.nome); adds[k]=(adds[k]||0)+1 }
-    if(e.target.closest&&e.target.closest("#openCart")) S.cartOpen=true;
+    const t=e.target, b=t.closest&&t.closest("[data-a]");
+    if(b&&b.dataset.a==="inc"&&ITEMS[b.dataset.id]){ bump(adds,itKey(b.dataset.id)); if(!S.tAdd) S.tAdd=Math.max(1,Math.round((Date.now()-S.t0)/1000)) }
+    if(b&&b.dataset.a==="dec"&&ITEMS[b.dataset.id]) bump(rm,itKey(b.dataset.id));      // tirou do carrinho
+    if(t.closest&&t.closest("#openCart")) S.cartOpen=true;
+    const ch=t.closest&&t.closest(".chip"); if(ch&&ch.dataset.id){ const m=MENU.find(x=>x.id===ch.dataset.id); if(m) bump(ct,clean(m.nome)) }   // tocou na categoria
+    const im=t.closest&&t.closest(".cimg,.lth"); if(im){ const row=im.closest("[id^='r-']"), bt=im.closest(".li")&&im.closest(".li").querySelector("[data-id]"); const id=row?row.id.slice(2):(bt?bt.dataset.id:""); bump(zm,itKey(id)) }   // ampliou a foto
+    if(t.closest&&t.closest(".again-btn")) S.ag=(S.ag||0)+1;                              // "Pedir de novo"
+    if(t.closest&&t.closest("#cupBtn")&&!CUP.rec){ const c=(($("#cupIn")||{}).value||"").trim().toUpperCase().replace(/[^A-Z0-9_-]/g,"").slice(0,30); if(c){ S.cup=c; setTimeout(()=>{ S.cupOk=!!CUP.rec },2500) } }
   },true);
+  /* abriu "Ver composição" de um combo */
+  document.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.matches&&d.matches("details.cmp")&&d.open){ const row=d.closest("[id^='r-']"); if(row) bump(ex,itKey(row.id.slice(2))) } },true);
+  const cartNow=()=>{ const o={}; Object.keys(cart).forEach(id=>{ if(cart[id]>0&&ITEMS[id]) o[itKey(id)]=(o[itKey(id)]||0)+cart[id] }); return o };
   const sendBtn=document.getElementById("send");
   if(sendBtn) sendBtn.addEventListener("click",()=>{ if(sendBtn.href.indexOf("wa.me")>-1){
     S.sent=true;
     try{ const nm=($("#nome").value||"").replace(/\s+/g," ").trim().slice(0,60); if(nm) S.nome=nm; S.ent=modo()==="Entrega"?cidade():"Retirada" }catch(e){}
+    try{ S.buy=cartNow(); S.tot=Math.round(Object.keys(cart).reduce((a,id)=>a+(cart[id]>0&&ITEMS[id]?cart[id]*unit(ITEMS[id]):0),0)); const pg=document.querySelector("[name=pag]:checked"); S.pag=pg?pg.value:""; S.modo=modo() }catch(e){}
     flush() } });
   const fv=v=>typeof v==="number"?{integerValue:String(Math.round(v))}:typeof v==="boolean"?{booleanValue:v}:typeof v==="string"?{stringValue:v}:{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fv(x)]))}};
-  let last="";
+  let last="", legacy=false;
   function flush(){
     if(S.dur<3&&!S.sent) return;
     S.t1=Date.now(); S.maxCart=Math.max(S.maxCart,Object.values(cart).reduce((a,n)=>a+n,0));
     S.scroll=Math.min(100,Math.round((scrollY+innerHeight)/Math.max(1,document.documentElement.scrollHeight)*100));
     const keep=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v>=1).slice(0,80));
-    const doc={...S,sec:keep(ms.sec),iv:keep(ms.iv),ia:adds};
-    const body=JSON.stringify({fields:Object.fromEntries(Object.entries(doc).map(([k,v])=>[k,fv(v)]))});
+    const doc={...S,sec:keep(ms.sec),iv:keep(ms.iv),ia:adds,ex:keep(ex),zm:keep(zm),rm:keep(rm),ct:keep(ct),ce:keep(cartNow())};
+    Object.keys(doc).forEach(k=>{ const v=doc[k]; if(v&&typeof v==="object"&&!Object.keys(v).length) delete doc[k] });   // mapa vazio não vai
+    const enc=d=>JSON.stringify({fields:Object.fromEntries(Object.entries(d).map(([k,v])=>[k,fv(v)]))});
+    const NOVOS=["v","tAdd","ag","cup","cupOk","buy","tot","pag","modo","ex","zm","rm","ct","ce"], strip=d=>{ const o={...d}; NOVOS.forEach(x=>delete o[x]); return o };
+    const body=enc(legacy?strip(doc):doc);
     if(body===last) return; last=body;
-    try{ fetch(URL_FS+sid+"?key="+KEY,{method:"PATCH",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{}) }catch(e){}
+    const put=b=>fetch(URL_FS+sid+"?key="+KEY,{method:"PATCH",headers:{"Content-Type":"application/json"},body:b,keepalive:true});
+    try{
+      put(body).then(r=>{ if(r&&!r.ok&&!legacy){   // se as regras do banco recusarem os campos novos, manda só o formato antigo (a medição básica não para)
+        legacy=true; put(enc(strip(doc))).catch(()=>{}) } }).catch(()=>{})
+    }catch(e){}
   }
   setInterval(flush,20000);
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) flush() });
