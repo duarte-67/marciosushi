@@ -373,7 +373,7 @@ textarea{resize:none;min-height:68px}
 .row.nophoto .th .ctl{position:static;margin-right:-6px}
 .row.combo .th{padding-bottom:22px}
 .row.combo .th .ctl{right:-6px;bottom:-4px}
-.row.combo .th .cimg[src*="tem-hot.jpg"],.row.combo .th .cimg[src*="tem-cru.jpg"],.row.combo .th .cimg[src*="combo-1.jpg"],.row.combo .th .cimg[src*="combo-2.jpg"],.row.combo .th .cimg[src*="combo-6.jpg"]{height:78px;aspect-ratio:4/3}
+.row.combo .th .cimg[src*="tem-hot.jpg"],.row.combo .th .cimg[src*="tem-cru.jpg"],.row.combo .th .cimg[src*="tem-grelhado.jpg"],.row.combo .th .cimg[src*="combo-1.jpg"],.row.combo .th .cimg[src*="combo-2.jpg"],.row.combo .th .cimg[src*="combo-6.jpg"]{height:78px;aspect-ratio:4/3}
 .row .th .add,.row.combo .th .add{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%;background:#fff;color:var(--orange);font-size:0;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .row.nophoto .th .add{box-shadow:none;border:1.5px solid var(--orange)}
 .row .th .add{position:relative}
@@ -578,7 +578,7 @@ const FEE_CITY = "Fátima do Sul";   // cidade com entrega própria
 const OUTRA_CID = "Vicentina";      // outra cidade: entrega pelo Mais Delivery, com frete fixo
 const DELIVERY_FEE_OUTRA = 20;      // frete fixo em Vicentina (R$) — ajuste aqui
 
-const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,600],"img/combo-3.jpg":[800,800],"img/combo-4.jpg":[800,800],"img/combo-5.jpg":[800,800],"img/combo-6.jpg":[800,600],"img/combo-7.jpg":[800,800],"img/combo-8.jpg":[800,800],"img/combo-9.jpg":[800,800],"img/bebida-coca.jpg":[500,500],"img/tem-hot.jpg":[800,599],"img/tem-cru.jpg":[800,600]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
+const IMG_DIM={"img/combo-1.jpg":[800,600],"img/combo-2.jpg":[800,600],"img/combo-3.jpg":[800,800],"img/combo-4.jpg":[800,800],"img/combo-5.jpg":[800,800],"img/combo-6.jpg":[800,600],"img/combo-7.jpg":[800,800],"img/combo-8.jpg":[800,800],"img/combo-9.jpg":[800,800],"img/bebida-coca.jpg":[500,500],"img/tem-hot.jpg":[800,599],"img/tem-cru.jpg":[800,600],"img/tem-grelhado.jpg":[800,600]};   // fotos que não são 800×502: a página mostra o formato inteiro, sem cortar
 const MENU = [
  {id:"combo", nome:"Combos", sub:"", un:"",
   intro:"Seleções montadas por nós, com variedade de sabores e texturas em uma só bandeja. Escolha o tamanho que combina com a sua mesa.",
@@ -652,7 +652,7 @@ const MENU = [
   intro:"Cone de alga selecionada, para comer com as mãos assim que chega.",
   itens:[
   ["Salmão Cru",38,1,"Cone de alga selecionada com salmão cru.","img/tem-cru.jpg?v=2"],
-  ["Salmão Grelhado",38,0,"Cone de alga selecionada com salmão grelhado."],
+  ["Salmão Grelhado",38,0,"Cone de alga selecionada com salmão grelhado.","img/tem-grelhado.jpg?v=1"],
   ["Hot Temaki",45,1,"O temaki frito: quente e crocante, para comer logo que chega.","img/tem-hot.jpg?v=2"]]},
  {id:"sas", nome:"Sashimi", sub:"", un:"",
   intro:"Salmão em fatias, sem arroz: o sabor do peixe em primeiro plano.",
