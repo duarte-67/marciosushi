@@ -1,0 +1,46 @@
+rules_version = '2';
+// Regras do Firestore do Marcio Sushi.
+// Este arquivo é só a cópia de referência: para valer, cole o texto em
+// Firebase Console > Firestore Database > Regras > Publicar.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function adm(){ return request.auth != null && request.auth.uid in ['gE7g4qq2YOenGS3tb0AWtdTYIHz1','ZOFw1qMjwMckmhHVpwPDgWlHhJ53']; }
+
+    match /orders/{d}{ allow read, write: if adm(); }
+    match /settings/{d}{ allow read, write: if adm(); }
+    match /historico/{d}{ allow read, write: if adm(); }
+    match /catalogo/{d}{ allow read: if true; allow write: if adm(); }
+
+    // ---------- estatísticas de uso (gravadas pela página de pedidos, sem login) ----------
+    // Campo opcional: se vier, precisa ter o tipo e o tamanho certos.
+    // (escritas enxutas de propósito: o Firestore avalia no máximo 1000 expressões por gravação)
+    function str(d, k, n){ return d.get(k, '') is string && d.get(k, '').size() <= n; }
+    function inteiro(d, k, max){ return d.get(k, 0) is int && d.get(k, 0) <= max; }
+    function booleano(d, k){ return d.get(k, false) is bool; }
+    function mapa(d, k, n){ return d.get(k, {}) is map && d.get(k, {}).size() <= n; }
+
+    function visita(d){
+      return d.keys().hasOnly(['t0','t1','vid','ret','dev','src','os','br','scr','tz','lang','dur','sec','iv','ia','cartOpen','sent','maxCart','scroll','ip','city','reg','cc',
+                               'v','tAdd','ag','cup','cupOk','buy','tot','pag','modo','ex','zm','rm','ct','ce','nome','ent'])
+        && d.t0 is int && d.t0 > 1700000000000 && d.t0 < 4000000000000
+        && d.vid is string && d.vid.size() <= 20
+        && inteiro(d, 't1', 4000000000000) && inteiro(d, 'dur', 86400) && inteiro(d, 'maxCart', 1000) && inteiro(d, 'scroll', 100)
+        && inteiro(d, 'v', 100) && inteiro(d, 'tAdd', 86400) && inteiro(d, 'ag', 1000) && inteiro(d, 'tot', 100000)
+        && booleano(d, 'ret') && booleano(d, 'cartOpen') && booleano(d, 'sent') && booleano(d, 'cupOk')
+        && str(d, 'dev', 1) && str(d, 'src', 30) && str(d, 'os', 10) && str(d, 'br', 20) && str(d, 'scr', 12)
+        && str(d, 'tz', 40) && str(d, 'lang', 20) && str(d, 'ip', 45) && str(d, 'city', 60) && str(d, 'reg', 10) && str(d, 'cc', 3)
+        && str(d, 'cup', 30) && str(d, 'pag', 20) && str(d, 'modo', 20) && str(d, 'nome', 60) && str(d, 'ent', 40)
+        && mapa(d, 'sec', 80) && mapa(d, 'iv', 80) && mapa(d, 'ia', 80) && mapa(d, 'ex', 80) && mapa(d, 'zm', 80)
+        && mapa(d, 'rm', 80) && mapa(d, 'ct', 80) && mapa(d, 'ce', 80) && mapa(d, 'buy', 80);
+    }
+
+    match /analytics/{d}{
+      allow create: if d.size() < 40 && visita(request.resource.data);
+      // atualizar só a própria visita: o aparelho (vid) e o início (t0) não mudam
+      allow update: if visita(request.resource.data)
+        && request.resource.data.vid == resource.data.vid
+        && request.resource.data.t0 == resource.data.t0;
+      allow read, delete: if adm();
+    }
+  }
+}
