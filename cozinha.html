@@ -847,17 +847,17 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(
 
 /* ---------- preparos da recepção: regras por item ---------- */
 const LEADKEY="ms-kitchen-lead";
-const LEAD0={grelhar:30,croc:20,couve:60,amendoa:45,hot:10,max:4,win:30,aviso:5,fritadeira:10,t_grelhar:8,t_croc:4,t_couve:15,t_amendoa:5,t_hot:3};
+const LEAD0={grelhar:30,croc:20,couve:60,amendoa:45,hot:10,htem:10,max:4,gr:2,win:30,aviso:5,fritadeira:10,t_grelhar:8,t_croc:4,t_couve:15,t_amendoa:5,t_hot:3,t_htem:3};
 let LEAD={...LEAD0}; try{Object.assign(LEAD,JSON.parse(ls.get(LEADKEY,"{}")))}catch(e){}
-const KORDER=["grelhar","croc","couve","amendoa","hot"];
+const KORDER=["grelhar","croc","couve","amendoa","hot","htem"];
 const INPUTS=["grelhar","croc","couve","amendoa"]; // insumos que o sushiman usa antes de montar
 const PREP={
   grelhar:{ico:"🔥",t:"Salmão grelhado",rec:n=>`Grelhe salmão para ${n} un.`,why:"Todo item grelhado usa salmão grelhado antes de montar.",chip:["Aguardando salmão grelhado","Salmão grelhado pronto"]},
   croc:{ico:"🍤",t:"Salmão empanado frito",rec:n=>`Frite salmão empanado para ${n} un.`,why:"Todo Croc leva salmão empanado e frito.",chip:["Aguardando salmão empanado frito","Salmão empanado frito pronto"]},
   couve:{ico:"🥬",t:"Couve crispy",rec:n=>`Deixe couve crispy pronta para ${n} un.`,why:"Preparo feito com antecedência.",chip:["Aguardando couve crispy","Couve crispy pronta"]},
   amendoa:{ico:"🌰",t:"Amêndoa dourada",rec:n=>`Doure amêndoa para ${n} un.`,why:"A amêndoa precisa estar dourada antes de montar.",chip:["Aguardando amêndoa dourada","Amêndoa dourada pronta"]},
-  hot:{ico:"♨️",t:"Fritura: hot rolls e hot temakis",why:"Hot rolls e hot temakis são fritos perto da hora da entrega, para chegar quentes.",chip:["Depois vai para a fritura","Frito"]},
-  htem:{ico:"🍣",t:"Hot Temaki",rec:n=>`Faça ${n} hot temaki na hora`,why:"Feito na hora, perto da entrega.",chip:["Feito na hora","Feito"]}
+  hot:{ico:"♨️",t:"Fritura: hot rolls",why:"Hot rolls são fritos perto da hora da entrega, para chegar quentes. 1 rolinho = 2 porções de 5 un.",chip:["Depois vai para a fritura","Frito"]},
+  htem:{ico:"🍣",t:"Fritura: hot temaki",why:"Hot temaki é frito por unidade, 1 em cada grade da fritadeira (2 por vez), perto da hora da entrega.",chip:["Depois vai para a fritura","Frito"]}
 };
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 /*PRECOS_INI*/
@@ -871,10 +871,10 @@ function kindsOf(it){
   if(it.cat==="Hot Rolls"||/^hot roll/.test(n)) k.push("hot");
   if(/couve/.test(n)) k.push("couve");
   if(/amendoa/.test(n)) k.push("amendoa");
-  if(/hot temaki/.test(n)) k.push("hot");
+  if(/hot temaki/.test(n)) k.push("htem");
   return k;
 }
-const leadOf=k=>(k==="htem"?LEAD.hot:LEAD[k])*60000;
+const leadOf=k=>(+LEAD[k]||+LEAD.hot||10)*60000;
 
 let sview=ls.get("ms-kitchen-sview","pedido"), curId=null, lastCur=null, focusId=null, wasKs=false, orders=[], mode=ls.get(MODEKEY,"recepcao"), shared=false, srv=false, confirmDel=null, confirmClean=false, audioOn=false, actx=null, seen=null;
 const desk=window.matchMedia("(min-width:980px)");
@@ -1241,7 +1241,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]"); if(!b) return;
   const a=b.dataset.act, id=b.dataset.o;
   if(a==="chk"){ const i=+b.dataset.i; patch(id,o=>({items:o.items.map((it,k)=>k===i?{...it,done:!it.done}:it)})); }
-  else if(a==="tstart"){ const k=b.dataset.k, o=orders.find(x=>x.id===id); if(o){ const r=taskRows(o).find(x=>x.k===k); if(r){ const n=k==="hot"?Math.min(r.pend,fryFree()):r.pend; startRun([{id,n}],k) } } }
+  else if(a==="tstart"){ const k=b.dataset.k, o=orders.find(x=>x.id===id); if(o){ const r=taskRows(o).find(x=>x.k===k); if(r){ const n=FRYU(k)?Math.min(r.pend,fryFreeK(k)):r.pend; startRun([{id,n}],k) } } }
   else if(a==="gstart"){ const k=b.dataset.k; startRun(b.dataset.s.split(";").map(x=>{const [oid,n]=x.split(":");return{id:oid,n:+n}}),k); }
   else if(a==="tdone"){ endRun(b.dataset.id,b.dataset.k,true); }
   else if(a==="tcancel"){ endRun(b.dataset.id,b.dataset.k,false); }
@@ -1575,7 +1575,7 @@ function needMap(o,pendOnly){
     const per=/^\d+\s*un/i.test(it.un)?parseInt(it.un,10):1;
     kindsOf(it).forEach(k=>{
       if(pendOnly&&it.done&&INPUTS.includes(k)) return;
-      m[k]=(m[k]||0)+(k==="hot"?it.q:it.q*per);
+      m[k]=(m[k]||0)+(k==="hot"||k==="htem"?it.q:it.q*per);
       (nm[k]=nm[k]||[]).push(it.q+"× "+it.nome);
     });
   });
@@ -1587,7 +1587,10 @@ const unitOf=k=>k==="hot"?"porç.":"un";
 /* fritura: 1 rolinho = 10 peças = 2 porções (hot roll de 5 un ou hot temaki). A contagem interna segue em porções. */
 const ROL=2, rolOf=p=>Math.ceil(p/ROL), rolWord=n=>n===1?"rolinho":"rolinhos";
 const rolTxt=p=>`${rolOf(p)} ${rolWord(rolOf(p))}`, capP=()=>LEAD.max*ROL;
-const qtyTxt=(k,n)=>k==="hot"?`${rolTxt(n)} (${n} porç.)`:`${n} ${unitOf(k)}`;
+/* a fritadeira tem GR grades: cada hot temaki ocupa 1 grade (= metade da fritadeira = 2 rolinhos); hot roll conta em porções (2 porções = 1 rolinho) */
+const temW=()=>Math.max(1,Math.round(capP()/Math.max(1,+LEAD.gr||2)));   // peso de 1 hot temaki, em porções
+const FRYU=k=>k==="hot"||k==="htem";
+const qtyTxt=(k,n)=>k==="hot"?`${rolTxt(n)} (${n} porç.)`:k==="htem"?`${n} hot temaki`:`${n} ${unitOf(k)}`;
 function taskRows(o){
   const {m,nm}=needMap(o,true), rows=[];
   KORDER.forEach(k=>{
@@ -1597,8 +1600,11 @@ function taskRows(o){
   });
   return rows;
 }
-const fryingNow=()=>live().reduce((a,o)=>o.status==="pronto"?a:a+runsOf(o,"hot").reduce((s,r)=>s+r.n,0),0);
+const fryingNow=()=>live().reduce((a,o)=>o.status==="pronto"?a:a+runsOf(o,"hot").reduce((s,r)=>s+r.n,0)+temW()*runsOf(o,"htem").reduce((s,r)=>s+r.n,0),0);   // em porções
 const fryFree=()=>Math.max(0,capP()-fryingNow());
+const fryFreeK=k=>k==="htem"?Math.floor(fryFree()/temW()):fryFree();                    // quantas unidades cabem agora (hot roll: porções · hot temaki: unidades)
+const batchCap=k=>k==="htem"?Math.max(1,Math.floor(capP()/temW())):capP();             // máximo por fritada (hot temaki: 1 por grade)
+const fullTxt=k=>k==="htem"?`Fritadeira cheia (${Math.min(Math.ceil(fryingNow()/temW()),Math.floor(capP()/temW()))}/${Math.floor(capP()/temW())} grades)`:`Fritadeira cheia ${rolOf(fryingNow())}/${LEAD.max} rolinhos`;
 function allRuns(){
   const g={};
   live().forEach(o=>{ if(o.status==="pronto") return;
@@ -1609,7 +1615,7 @@ function allRuns(){
   return Object.values(g).sort((a,b)=>a.t0-b.t0);
 }
 function startRun(list,k){
-  unlockAudio(); if(k==="hot"||k==="croc") ls.set(FRYON,String(Date.now()));
+  unlockAudio(); if(k==="hot"||k==="htem"||k==="croc") ls.set(FRYON,String(Date.now()));
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5), dur=+LEAD["t_"+k]||0, t0=Date.now();
   list.forEach(({id:oid,n})=>{ if(n>0) patch(oid,o=>({runs:{...(o.runs||{}),[k]:[...runsOf(o,k),{id,t0,dur,n}]}})) });
 }
@@ -1624,12 +1630,13 @@ function endRun(rid,k,complete){
   });
   silenced.delete(rid);
 }
-function hotBatches(pend){
+function hotBatches(pend,cap){
+  cap=cap||capP();
   const ps=[]; pend.slice().sort((a,b)=>a.o.dueAt-b.o.dueAt).forEach(r=>{for(let i=0;i<r.pend;i++)ps.push(r)});
   const bs=[];
   ps.forEach(r=>{
     const b=bs[bs.length-1];
-    if(b&&b.n<capP()&&r.o.dueAt-b.first<=LEAD.win*60000){b.n++;(b.m[r.o.id]=b.m[r.o.id]||{r,c:0}).c++}
+    if(b&&b.n<cap&&r.o.dueAt-b.first<=LEAD.win*60000){b.n++;(b.m[r.o.id]=b.m[r.o.id]||{r,c:0}).c++}
     else bs.push({first:r.o.dueAt,n:1,m:{[r.o.id]:{r,c:1}}});
   });
   return bs;
@@ -1662,9 +1669,9 @@ function taskCtl(r){
   let h="";
   r.runs.forEach(x=>{ h+=`<div class="tw">⏱ em andamento ${qtyTxt(r.k,x.n)} · ${rtEl(x.id,x.t0,x.dur)}</div>`; });
   if(r.pend>0){
-    const n=r.k==="hot"?Math.min(r.pend,fryFree()):r.pend;
-    h+=n>0?`<button class="btn" data-act="tstart" data-o="${r.o.id}" data-k="${r.k}">Iniciar${n<r.pend?` ${n} de ${r.pend} porç.`:""}</button>`
-          :`<span class="tw late">Fritadeira cheia ${rolOf(fryingNow())}/${LEAD.max} rolinhos</span>`;
+    const n=FRYU(r.k)?Math.min(r.pend,fryFreeK(r.k)):r.pend;
+    h+=n>0?`<button class="btn" data-act="tstart" data-o="${r.o.id}" data-k="${r.k}">Iniciar${n<r.pend?` ${n} de ${r.pend}${r.k==="hot"?" porç.":""}`:""}</button>`
+          :`<span class="tw late">${fullTxt(r.k)}</span>`;
   }
   if(r.done>=r.need&&!r.run) h+=`<span class="tw okk">✓ Concluído</span>`;
   if(r.done>0||r.run>0) h+=`<button class="btn ghost sm" data-act="unprep" data-o="${r.o.id}" data-k="${r.k}">Desfazer</button>`;
@@ -1691,13 +1698,23 @@ function prepCard(k,rows){
   if(k==="hot"){
     const bs=hotBatches(pend);
     hotRol=bs.reduce((a,b)=>a+rolOf(b.n),0);
-    rec=pend.length?`Frite ${hotRol} ${rolWord(hotRol)} (${tot} porç. de hot roll / hot temaki) em ${bs.length} lote${bs.length>1?"s":""} (máx. ${LEAD.max} rolinhos por vez)`:"";
+    rec=pend.length?`Frite ${hotRol} ${rolWord(hotRol)} (${tot} porç. de hot roll) em ${bs.length} lote${bs.length>1?"s":""} (máx. ${LEAD.max} rolinhos por vez)`:"";
     body=bs.map((b,i)=>{
       const at=b.first-leadOf("hot"), wi=whenInfo(at,false), ids=Object.values(b.m), blocked=b.n>fryFree();
       return `<div class="lote ${wi.cls}"><div class="lh"><b>Lote ${i+1} · ${rolTxt(b.n)} · fritar às ${hhmm(at)}</b><span class="when ${wi.cls}">${wi.cls==="late"?"agora":"em "+fmtMin(Math.round((at-Date.now())/60000))}</span><span class="cap${b.n>=capP()?" full":""}">${rolOf(b.n)}/${LEAD.max} rolinhos</span></div>`
         +ids.map(x=>`<div class="ln"><b>${who(x.r.o)}</b> · ${x.c} porç. <small>${esc(x.r.names.join(", "))} · entrega ${hhmm(x.r.o.dueAt)}</small></div>`).join("")
-        +(blocked?`<button class="btn" disabled>Fritadeira ocupada ${rolOf(fryingNow())}/${LEAD.max} rolinhos</button>`
+        +(blocked?`<button class="btn" disabled>${fullTxt("hot")}</button>`
                  :`<button class="btn" data-act="gstart" data-k="hot" data-s="${ids.map(x=>x.r.o.id+":"+x.c).join(";")}">Iniciar lote${durTxt("hot")}</button>`)+`</div>`;
+    }).join("");
+  }else if(k==="htem"){
+    const cap=batchCap("htem"), bs=hotBatches(pend,cap);
+    rec=pend.length?`Frite ${tot} hot temaki em ${bs.length} lote${bs.length>1?"s":""} (${cap} por vez, 1 em cada grade)`:"";
+    body=bs.map((b,i)=>{
+      const at=b.first-leadOf("htem"), wi=whenInfo(at,false), ids=Object.values(b.m), blocked=b.n>fryFreeK("htem");
+      return `<div class="lote ${wi.cls}"><div class="lh"><b>Lote ${i+1} · ${b.n} hot temaki · fritar às ${hhmm(at)}</b><span class="when ${wi.cls}">${wi.cls==="late"?"agora":"em "+fmtMin(Math.round((at-Date.now())/60000))}</span><span class="cap${b.n>=cap?" full":""}">${b.n}/${cap} grades</span></div>`
+        +ids.map(x=>`<div class="ln"><b>${who(x.r.o)}</b> · ${x.c} un <small>${esc(x.r.names.join(", "))} · entrega ${hhmm(x.r.o.dueAt)}</small></div>`).join("")
+        +(blocked?`<button class="btn" disabled>${fullTxt("htem")}</button>`
+                 :`<button class="btn" data-act="gstart" data-k="htem" data-s="${ids.map(x=>x.r.o.id+":"+x.c).join(";")}">Iniciar lote${durTxt("htem")}</button>`)+`</div>`;
     }).join("");
   }else{
     const gs=rounds(pend);
@@ -1741,8 +1758,8 @@ function ppChips(o,it,NM){
   }).join("")+`</span>`;
 }
 function buildCfg(){
-  const F=[["grelhar","Grelhar salmão: começar quantos min antes"],["croc","Fritar salmão empanado: min antes"],["couve","Couve crispy: min antes"],["amendoa","Dourar amêndoa: min antes"],["hot","Fritar hot roll / hot temaki: min antes da entrega"],["max","Máx. de rolinhos fritando ao mesmo tempo (1 rolinho = 2 porções)"],["win","Agrupar pedidos com até quantos min de diferença"],["aviso","Alarme: avisar quantos min antes da hora de começar"],["fritadeira","Alarme: ligar a fritadeira quantos min antes da fritura"],
-    ["t_grelhar","Timer: grelhar salmão (min, 0 = sem timer)"],["t_croc","Timer: fritar salmão empanado (min)"],["t_couve","Timer: assar couve crispy (min)"],["t_amendoa","Timer: dourar amêndoa (min)"],["t_hot","Timer: fritar hot roll / hot temaki (min)"]];
+  const F=[["grelhar","Grelhar salmão: começar quantos min antes"],["croc","Fritar salmão empanado: min antes"],["couve","Couve crispy: min antes"],["amendoa","Dourar amêndoa: min antes"],["hot","Fritar hot roll: min antes da entrega"],["htem","Fritar hot temaki: min antes da entrega"],["max","Máx. de rolinhos de hot roll fritando ao mesmo tempo (1 rolinho = 2 porções)"],["gr","Grades da fritadeira (hot temaki fritando ao mesmo tempo, 1 por grade)"],["win","Agrupar pedidos com até quantos min de diferença"],["aviso","Alarme: avisar quantos min antes da hora de começar"],["fritadeira","Alarme: ligar a fritadeira quantos min antes da fritura"],
+    ["t_grelhar","Timer: grelhar salmão (min, 0 = sem timer)"],["t_croc","Timer: fritar salmão empanado (min)"],["t_couve","Timer: assar couve crispy (min)"],["t_amendoa","Timer: dourar amêndoa (min)"],["t_hot","Timer: fritar hot roll (min)"],["t_htem","Timer: fritar hot temaki (min)"]];
   $("#cfgBody").innerHTML=F.map(([k,l])=>`<label>${l}<input type="number" min="${k.startsWith("t_")?0:1}" max="240" data-lead="${k}" value="${LEAD[k]}"></label>`).join("");
 }
 
@@ -1766,7 +1783,7 @@ const ACKKEY="ms-kitchen-ack";
 let ack=new Set(); try{ ack=new Set(JSON.parse(ls.get(ACKKEY,"[]"))) }catch(e){}
 const saveAck=()=>ls.set(ACKKEY,JSON.stringify([...ack].slice(-300)));
 let startHtml="", startBeepAt=0, startTitle="";
-const FRYK=["hot","croc"], FRYON="ms-kitchen-fryon";
+const FRYK=["hot","htem","croc"], FRYON="ms-kitchen-fryon";
 const fryIsOn=()=>Date.now()-(+ls.get(FRYON,"0"))<60*60000||fryingNow()>0||live().some(o=>o.status!=="pronto"&&runsOf(o,"croc").length>0);
 function fryerDue(){
   if(fryIsOn()) return null;
@@ -1794,7 +1811,7 @@ function tickStart(){
   const list=mode==="recepcao"?dueStarts():[], fry=mode==="recepcao"?fryerDue():null, now=Date.now();
   const html=list.map(g=>{
     const P=PREP[g.k], late=g.at<=now;
-    return `<div class="sa-row"><span class="ic">${P.ico}</span><div><b>${P.t}: ${g.k==="hot"?qtyTxt("hot",g.n):g.n+" un"}</b><small>${g.who.join(", ")} · ${late?"comece agora (era para "+hhmm(g.at)+")":"comece até "+hhmm(g.at)}</small></div></div>`;
+    return `<div class="sa-row"><span class="ic">${P.ico}</span><div><b>${P.t}: ${FRYU(g.k)?qtyTxt(g.k,g.n):g.n+" un"}</b><small>${g.who.join(", ")} · ${late?"comece agora (era para "+hhmm(g.at)+")":"comece até "+hhmm(g.at)}</small></div></div>`;
   }).join("");
   const fryRow=fry?`<div class="sa-row"><span class="ic">🔌</span><div><b>Ligue a fritadeira e regule a temperatura</b><small>${fry.at<=now?"primeira fritura agora (era para "+hhmm(fry.at)+")":"primeira fritura às "+hhmm(fry.at)}</small><button class="btn fron" data-act="fron">Fritadeira ligada ✓</button></div></div>`:"";
   const full=(list.length||fry)?`<div class="sa-h">⏰ ${list.length?"Hora de começar":"Prepare a fritadeira"}</div>${fryRow}${html}${list.length?`<div class="sa-b"><button class="btn" data-act="sago">Ver o que fazer</button><button class="btn ghost" data-act="sok">Entendi</button></div>`:""}`:"";
