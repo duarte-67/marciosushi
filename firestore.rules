@@ -10,6 +10,9 @@ service cloud.firestore {
     match /settings/{d}{ allow read, write: if adm(); }
     match /historico/{d}{ allow read, write: if adm(); }
     match /catalogo/{d}{ allow read: if true; allow write: if adm(); }
+    // cupons: um documento por cupom, com o nome = código embaralhado (SHA-256). O público só lê
+    // um cupom de cada vez, sabendo o código; ninguém de fora consegue baixar a lista.
+    match /cupons/{h}{ allow get: if true; allow list, write: if adm(); }
 
     // ---------- estatísticas de uso (gravadas pela página de pedidos, sem login) ----------
     // Campo opcional: se vier, precisa ter o tipo e o tamanho certos.
@@ -21,9 +24,10 @@ service cloud.firestore {
 
     function visita(d){
       return d.keys().hasOnly(['t0','t1','vid','ret','dev','src','os','br','scr','tz','lang','dur','sec','iv','ia','cartOpen','sent','maxCart','scroll','ip','city','reg','cc',
-                               'v','tAdd','ag','cup','cupOk','buy','tot','pag','modo','ex','zm','rm','ct','ce','nome','ent'])
+                               'v','tAdd','ag','cup','cupOk','buy','tot','pag','modo','ex','zm','rm','ct','ce','nome','ent','exp'])
         && d.t0 is int && d.t0 > 1700000000000 && d.t0 < 4000000000000
         && d.vid is string && d.vid.size() <= 20
+        && d.get('exp', request.time) is timestamp   // prazo para o Firestore apagar a visita (política TTL)
         && inteiro(d, 't1', 4000000000000) && inteiro(d, 'dur', 86400) && inteiro(d, 'maxCart', 1000) && inteiro(d, 'scroll', 100)
         && inteiro(d, 'v', 100) && inteiro(d, 'tAdd', 86400) && inteiro(d, 'ag', 1000) && inteiro(d, 'tot', 100000)
         && booleano(d, 'ret') && booleano(d, 'cartOpen') && booleano(d, 'sent') && booleano(d, 'cupOk')

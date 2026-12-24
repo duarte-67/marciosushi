@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- CSP: só carrega scripts, fontes e conexões dos endereços abaixo (proteção contra código injetado) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://firestore.googleapis.com https://ipwho.is; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="author" content="Brotherhood Solutions, em colaboração com Claude (Anthropic)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://firestore.googleapis.com https://ipwho.is; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -799,7 +801,7 @@ function sha256(str){
 }
 const cupHash=c=>sha256("ms-cupom|"+String(c||"").trim().toUpperCase());
 
-/* ---------- cupom de desconto: a lista fica em catalogo/cupons (público), mas com os códigos embaralhados; a cozinha confere o valor ---------- */
+/* ---------- cupom de desconto: cada cupom fica em cupons/<código embaralhado> (só dá para ler sabendo o código); a cozinha confere o valor ---------- */
 const CUP={rec:null,code:"",note:"",noteCls:"err"};
 const hojeBR=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 const diaBR=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
@@ -808,15 +810,24 @@ const horaBR=h=>h.slice(0,2)+"h"+(h.slice(3)==="00"?"":h.slice(3));
 /* vencido: depois da data, ou, no último dia, depois da hora limite (se o cupom tiver) */
 const cupVenceu=r=>!!r.ate&&(hojeBR()>r.ate||(hojeBR()===r.ate&&!!r.ateh&&agoraHM()>r.ateh));
 const cupQuando=r=>diaBR(r.ate)+(r.ateh?" às "+horaBR(r.ateh):"");
-async function cupFetch(){
+/* lê um cupom: primeiro o documento do próprio cupom (cupons/<código embaralhado>, só busca exata, a lista não pode ser baixada);
+   se ainda não existir (regras antigas ou cupons publicados no formato antigo), procura na lista antiga catalogo/cupons.
+   Retorna o cupom, undefined (não existe) ou null (sem conexão). */
+const FS_DOCS="https://firestore.googleapis.com/v1/projects/marciosushi/databases/(default)/documents/", FS_KEY="?key=AIzaSyB0sir3zcUGjnuVbs-3zHmYHP3KVgRo4k0";
+function cupRec(f){
+  f=f||{}; const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
+  return {cid:(f.cid&&f.cid.stringValue)||"fatima",pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),frete:!!(f.frete&&f.frete.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)};
+}
+async function cupFetch(h){
   try{
-    const r=await fetch("https://firestore.googleapis.com/v1/projects/marciosushi/databases/(default)/documents/catalogo/cupons?key=AIzaSyB0sir3zcUGjnuVbs-3zHmYHP3KVgRo4k0",{cache:"no-store"});
-    if(r.status===404) return {};
-    if(!r.ok) return null;
-    const j=await r.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{}, L={};
-    const num=v=>v?(v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?+v.doubleValue:0):0;
-    Object.keys(m).forEach(h=>{ const f=m[h].mapValue&&m[h].mapValue.fields||{}; L[h]={cid:(f.cid&&f.cid.stringValue)||"fatima",pct:num(f.pct),ativo:!!(f.ativo&&f.ativo.booleanValue),ate:(f.ate&&f.ate.stringValue)||"",min:num(f.min),pix:!!(f.pix&&f.pix.booleanValue),ateh:(f.ateh&&f.ateh.stringValue)||"",esg:!!(f.esg&&f.esg.booleanValue),frete:!!(f.frete&&f.frete.booleanValue),esc:((f.esc&&f.esc.arrayValue&&f.esc.arrayValue.values)||[]).map(v=>v.stringValue).filter(Boolean)} });
-    return L;
+    const r=await fetch(FS_DOCS+"cupons/"+h+FS_KEY,{cache:"no-store"});
+    if(r.ok){ const j=await r.json(); return cupRec(j.fields) }
+    if(r.status!==404&&r.status!==403) return null;
+    const o=await fetch(FS_DOCS+"catalogo/cupons"+FS_KEY,{cache:"no-store"});   // formato antigo (reserva)
+    if(o.status===404) return undefined;
+    if(!o.ok) return null;
+    const j=await o.json(), m=j.fields&&j.fields.items&&j.fields.items.mapValue&&j.fields.items.mapValue.fields||{};
+    return m[h]?cupRec(m[h].mapValue&&m[h].mapValue.fields):undefined;
   }catch(e){ return null }
 }
 /* produtos do cupom: sem lista = todos; "cat:Hot Roll" = a categoria inteira; "item:Hot Roll Filadélfia|5 un" = só aquele produto */
@@ -987,9 +998,8 @@ $("#cupBtn").addEventListener("click",async()=>{
   const code=$("#cupIn").value.trim().toUpperCase().replace(/\s+/g,"");
   if(!code){ CUP.note="Digite o código do cupom."; CUP.noteCls="err"; cupUi(); return }
   const b=$("#cupBtn"); b.disabled=true; b.textContent="Conferindo…";
-  const L=await cupFetch(); b.disabled=false;
-  if(!L){ CUP.note="Não consegui conferir o cupom agora. Tente de novo em instantes."; CUP.noteCls="err"; refresh(); return }
-  const rec=L[cupHash(code)];
+  const rec=await cupFetch(cupHash(code)); b.disabled=false;
+  if(rec===null){ CUP.note="Não consegui conferir o cupom agora. Tente de novo em instantes."; CUP.noteCls="err"; refresh(); return }
   if(rec&&rec.ativo&&rec.esg){ CUP.note="Este cupom já foi utilizado."; CUP.noteCls="err"; refresh(); return }
   if(!rec||!rec.ativo||!(rec.pct>0||rec.frete)){ CUP.note="Cupom inválido ou desativado."; CUP.noteCls="err"; refresh(); return }
   if(cupVenceu(rec)){ CUP.note="Este cupom venceu em "+cupQuando(rec)+"."; CUP.noteCls="err"; refresh(); return }
@@ -1429,7 +1439,7 @@ storeStatus(); setInterval(storeStatus, 30000);
     try{ S.buy=cartNow(); S.tot=Math.round(Object.keys(cart).reduce((a,id)=>a+(cart[id]>0&&ITEMS[id]?cart[id]*unit(ITEMS[id]):0),0)); const pg=document.querySelector("[name=pag]:checked"); S.pag=pg?pg.value:""; S.modo=modo() }catch(e){}
     flush() } });
   const fv=v=>typeof v==="number"?{integerValue:String(Math.round(v))}:typeof v==="boolean"?{booleanValue:v}:typeof v==="string"?{stringValue:v}:{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fv(x)]))}};
-  let last="", legacy=false;
+  let last="", legacy=false, noExp=false;
   function flush(){
     if(S.dur<3&&!S.sent) return;
     S.t1=Date.now(); S.maxCart=Math.max(S.maxCart,Object.values(cart).reduce((a,n)=>a+n,0));
@@ -1439,13 +1449,17 @@ storeStatus(); setInterval(storeStatus, 30000);
     Object.keys(doc).forEach(k=>{ const v=doc[k]; if(v&&typeof v==="object"&&!Object.keys(v).length) delete doc[k] });   // mapa vazio não vai
     const enc=d=>JSON.stringify({fields:Object.fromEntries(Object.entries(d).map(([k,v])=>[k,fv(v)]))});
     const NOVOS=["v","tAdd","ag","cup","cupOk","buy","tot","pag","modo","ex","zm","rm","ct","ce"], strip=d=>{ const o={...d}; NOVOS.forEach(x=>delete o[x]); return o };
-    const body=enc(legacy?strip(doc):doc);
+    // visita com nome do cliente: o banco apaga sozinha 90 dias depois (campo exp, política TTL do Firestore)
+    const addExp=b=>{ if(!doc.nome||noExp||legacy) return b; const o=JSON.parse(b); o.fields.exp={timestampValue:new Date(S.t0+90*864e5).toISOString()}; return JSON.stringify(o) };
+    const mk=()=>addExp(enc(legacy?strip(doc):doc));
+    const body=mk();
     if(body===last) return; last=body;
     const put=b=>fetch(URL_FS+sid+"?key="+KEY,{method:"PATCH",headers:{"Content-Type":"application/json"},body:b,keepalive:true});
-    try{
-      put(body).then(r=>{ if(r&&!r.ok&&!legacy){   // se as regras do banco recusarem os campos novos, manda só o formato antigo (a medição básica não para)
-        legacy=true; put(enc(strip(doc))).catch(()=>{}) } }).catch(()=>{})
-    }catch(e){}
+    // se as regras do banco recusarem: primeiro tenta sem o prazo (exp), depois só o formato antigo (a medição básica não para)
+    const send=b=>put(b).then(r=>{ if(!r||r.ok) return;
+      if(b.indexOf('"exp":')>=0){ noExp=true; return send(mk()) }
+      if(!legacy){ legacy=true; return send(mk()) } });
+    try{ send(body).catch(()=>{}) }catch(e){}
   }
   setInterval(flush,20000);
   document.addEventListener("visibilitychange",()=>{ if(document.hidden) flush() });
