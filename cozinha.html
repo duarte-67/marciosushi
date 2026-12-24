@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- CSP: só carrega scripts, fontes e conexões dos endereços abaixo (proteção contra código injetado) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -2299,7 +2301,7 @@ function cbRender(){
   });
 })();
 
-/* ---------- cupons de desconto: lista completa em settings/cupons (só a cozinha lê); a página de pedidos lê catalogo/cupons, com os códigos embaralhados ---------- */
+/* ---------- cupons de desconto: lista completa em settings/cupons (só a cozinha lê); a página de pedidos lê cupons/<código embaralhado>, um por cupom ---------- */
 /* SHA-256 (hex): os códigos de cupom ficam embaralhados no banco público */
 function sha256(str){
   const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -2339,13 +2341,29 @@ async function cpUsos(list){
 const cpEsgot=c=>c.max>0&&(CP.usos[c.code]||0)>=c.max;
 const cpCidTxt=cid=>cid==="todas"?"todas as cidades":cid==="vicentina"?"só Vicentina":"só Fátima do Sul";
 const cpItems=list=>{ const it={}; list.forEach(c=>{ it[cupHash(c.code)]={pct:c.frete?0:c.pct,frete:!!c.frete,cid:c.cid||"fatima",ativo:c.ativo,ate:c.ate||"",ateh:c.ateh||"",min:c.min||0,pix:!!c.pix,esg:cpEsgot(c),esc:c.esc||[]} }); return it };
+/* publica para a página de pedidos: um documento por cupom em cupons/<código embaralhado> (o público só lê sabendo o código, não lista);
+   a lista antiga catalogo/cupons fica vazia. Se as regras novas ainda não foram coladas no Firebase, publica no formato antigo. */
+async function cpPublishPublic(list){
+  const items=cpItems(list);
+  try{
+    const col=dbRef.collection("cupons"), old=await col.get(), b=dbRef.batch();
+    old.docs.forEach(d=>{ if(!items[d.id]) b.delete(d.ref) });
+    Object.keys(items).forEach(h=>b.set(col.doc(h),items[h]));
+    b.set(dbRef.collection("catalogo").doc("cupons"),{items:{},v:2,updatedAt:Date.now()});
+    await b.commit(); return true;
+  }catch(e){
+    if(!(e&&e.code==="permission-denied")) throw e;
+    console.warn("cupons: regras novas ainda não publicadas; usando o formato antigo",e);
+    await dbRef.collection("catalogo").doc("cupons").set({items,updatedAt:Date.now()}); return false;
+  }
+}
 /* depois de lançar um pedido com cupom de uso limitado: conta o uso e, se esgotou, tira o cupom do ar na página de pedidos */
 async function cpAfterOrder(code,oid){
   try{
     if(!shared||!dbRef||!CP.pub) return; const c=CP.pub.find(x=>x.code===code); if(!c||!(c.max>0)) return;
     const r=await dbRef.collection("historico").where("cupom","==",code).get(), ids=r.docs.map(d=>d.id);
     CP.usos[code]=ids.length+(ids.includes(oid)?0:1); cpRender();
-    if(cpEsgot(c)){ await dbRef.collection("catalogo").doc("cupons").set({items:cpItems(CP.pub),updatedAt:Date.now()}); toast(`Cupom ${code} esgotado: já saiu da página de pedidos`) }
+    if(cpEsgot(c)){ await cpPublishPublic(CP.pub); toast(`Cupom ${code} esgotado: já saiu da página de pedidos`) }
   }catch(e){ console.warn(e) }
 }
 async function cpLoad(){
@@ -2425,10 +2443,10 @@ function cpRender(){
     const r=await askConfirm({title:"Publicar os cupons?",text:"Os clientes passam a usar estes cupons na página de pedidos agora:\n"+(CP.work.length?CP.work.map(c=>`${c.code}: ${c.frete?"frete grátis ("+cpCidTxt(c.cid)+")":"−"+pcShow(c.pct)+"%"}${c.ativo?"":" (desligado)"}${c.ate?" · até "+cpQuando(c):""}${c.min?" · mínimo "+brl(c.min):""}${c.pix?" · só Pix/dinheiro":""}${c.max===1?" · uso único":c.max?" · máx. "+c.max+" usos":""}${c.frete?"":" · vale para: "+cpEscTxt(c.esc)}`).join("\n"):"(nenhum cupom)"),ok:"Publicar"});
     if(!r) return;
     try{
-      await cpUsos(CP.work); const items=cpItems(CP.work);
+      await cpUsos(CP.work);
       await dbRef.collection("settings").doc("cupons").set({list:cpClone(CP.work),updatedAt:Date.now()});
-      await dbRef.collection("catalogo").doc("cupons").set({items,updatedAt:Date.now()});
-      CP.pub=cpClone(CP.work); cpRender(); cpUsos(); toast("Cupons publicados");
+      const novo=await cpPublishPublic(CP.work);
+      CP.pub=cpClone(CP.work); cpRender(); cpUsos(); toast(novo?"Cupons publicados":"Cupons publicados (formato antigo: falta colar as regras novas no Firebase)");
     }catch(e){ console.warn(e); toast(e&&e.code==="permission-denied"?"Falta liberar a coleção 'catalogo' nas regras do Firebase.":"Não foi possível publicar. Tente de novo.") }
   });
 })();
@@ -2454,7 +2472,17 @@ async function anaLoad(){
       A.rows=rows.filter(o=>(o.t0||0)>=since); A.prev=since?rows.filter(o=>(o.t0||0)<since):[];
     }
   }catch(e){ console.warn(e); A.err=e&&e.code==="permission-denied"?"Sem permissão para ler as estatísticas. Libere a coleção 'analytics' nas regras do Firebase.":"Não foi possível carregar as estatísticas." }
-  A.loading=false; anaRender();
+  A.loading=false; anaRender(); anaExpBackfill();
+}
+/* visitas antigas com nome do cliente ganham o prazo de 90 dias (campo exp; o Firestore apaga sozinho com a política TTL). Uma vez por sessão. */
+async function anaExpBackfill(){
+  if(anaExpBackfill.done||!shared||!dbRef) return; anaExpBackfill.done=true;
+  try{
+    const snap=await dbRef.collection("analytics").where("sent","==",true).get();
+    const todo=snap.docs.filter(d=>{ const x=d.data(); return x.nome&&!x.exp&&x.t0 });
+    // um por um: se o banco recusar alguma visita antiga, as outras seguem
+    await Promise.allSettled(todo.map(d=>d.ref.update({exp:firebase.firestore.Timestamp.fromMillis(d.data().t0+90*864e5)})));
+  }catch(e){ console.warn("prazo das estatísticas: regras novas ainda não publicadas?",e) }
 }
 const fmtS=n=>{n=Math.round(n); return n<60?n+"s":Math.floor(n/60)+"min"+(n%60?" "+String(n%60).padStart(2,"0")+"s":"")};
 const pc=(a,b)=>b?Math.round(a/b*100):0;
